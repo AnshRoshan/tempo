@@ -89,6 +89,55 @@ export const MONTHS_2027 = Array.from({ length: 12 }, (_, idx) => {
   };
 });
 
+/** Calendar dates are local civil dates, never UTC timestamps. */
+export const is2027Date = (key: unknown): boolean =>
+  isValidDateKey(key) && key.startsWith('2027-');
+
+export const clamp2027Date = (key: string): string =>
+  is2027Date(key) ? key : key > '2027-12-31' ? '2027-12-31' : '2027-01-01';
+
+export const monthDateCells = (monthIdx: number): Array<string | null> => {
+  const month = MONTHS_2027[monthIdx];
+  if (!month) return [];
+  const offset = (new Date(2027, monthIdx, 1, 12).getDay() + 6) % 7;
+  const dates: Array<string | null> = Array(offset).fill(null);
+  for (let day = 1; day <= month.daysInMonth; day++) dates.push(
+    `2027-${pad2(monthIdx + 1)}-${pad2(day)}`
+  );
+  while (dates.length < 42) dates.push(null);
+  return dates;
+};
+
+type YearActivityLog = { status?: string; mins?: string; walk?: string; habits?: Record<string, boolean>; sets?: Record<string, number[]> };
+export const hasPlannedDay = (day?: DailyPlannerData): boolean => Boolean(
+  day && (day.blocks.length || day.tasks.length || day.focusMinutes > 0 || day.intention.trim())
+);
+export const hasFitnessActivity = (log?: YearActivityLog): boolean => Boolean(
+  log && (log.status === 'Complete' || log.status === 'Partial' || Number(log.mins) > 0 ||
+    Number(log.walk) > 0 || Object.values(log.sets || {}).some(reps => reps.some(n => n > 0)))
+);
+export const yearHabitStats = (logs: Record<string, YearActivityLog>, habits: string[], through: string) => {
+  const cutoff = through > '2027-12-31' ? '2027-12-31' : through;
+  const days = Object.entries(logs).filter(([date]) => is2027Date(date) && date <= cutoff);
+  const completed = habits.map(habit => ({
+    habit,
+    days: days.filter(([, log]) => log.habits?.[habit] === true).length,
+  }));
+  return {
+    completed,
+    activeDays: days.filter(([, log]) => habits.some(habit => log.habits?.[habit] === true)).length,
+    checkIns: completed.reduce((s, h) => s + h.days, 0),
+  };
+};
+
+export const RESOLUTION_TEMPLATES: Array<{ title: string; pillar: LifePillar; note: string }> = [
+  { title: 'Build a consistent movement routine', pillar: 'fitness', note: 'Start small; choose an achievable weekly movement goal.' },
+  { title: 'Read 12 books in 2027', pillar: 'learning', note: 'Read a few pages most days and record each finished book.' },
+  { title: 'Finish one meaningful project', pillar: 'career', note: 'Define the outcome, then break it into monthly milestones.' },
+  { title: 'Make time for people I care about', pillar: 'personal', note: 'Schedule a small, recurring moment to reconnect.' },
+  { title: 'Build an emergency savings fund', pillar: 'finance', note: 'Choose a realistic target and review it monthly.' },
+];
+
 export const QUARTER_THEMES: Array<{ q: 'Q1' | 'Q2' | 'Q3' | 'Q4'; months: string; title: string; focus: string }> = [
   { q: 'Q1', months: 'Jan – Mar 2027', title: 'Foundation & Rhythm', focus: 'Build consistent mornings, sleep, 90-day fitness start & focused work blocks.' },
   { q: 'Q2', months: 'Apr – Jun 2027', title: 'Momentum & Depth', focus: 'Deepen career/study projects, progress workouts & protect recovery days.' },
@@ -158,11 +207,12 @@ export const loadYearPlannerState = (): YearPlannerState => {
   }
 };
 
-export const saveYearPlannerState = (state: YearPlannerState): void => {
+export const saveYearPlannerState = (state: YearPlannerState): boolean => {
   try {
     localStorage.setItem(PLANNER_STORAGE_KEY, JSON.stringify(state));
+    return true;
   } catch {
-    // Ignore storage quota errors
+    return false;
   }
 };
 
@@ -191,115 +241,41 @@ export const buildBalancedDayBlocks = (profile: TrainingProfile): TimeBlock[] =>
   const workE = toMinutes(profile.workEnd || '17:30');
   const mobM = toMinutes(profile.mob || '13:00');
   const trainM = toMinutes(profile.train || '18:00');
-
-  const items: TimeBlock[] = [
-    {
-      id: generateId('tb'),
-      start: '06:30',
-      end: '07:15',
-      title: 'Wake up, hydrate & morning light',
-      category: 'health',
-      done: false,
-    },
-    {
-      id: generateId('tb'),
-      start: '07:15',
-      end: '07:45',
-      title: 'Breakfast & set top 3 priorities',
-      category: 'personal',
-      done: false,
-    },
-  ];
-
-  if (profile.study) {
-    items.push({
-      id: generateId('tb'),
-      start: '07:45',
-      end: '08:45',
-      title: 'Protected morning study',
-      category: 'study',
-      done: false,
-    });
-  }
-
-  // Morning deep focus inside work block
-  const deepEnd = Math.min(workE, workS + 120);
-  items.push({
-    id: generateId('tb'),
-    start: fromMinutes(workS),
-    end: fromMinutes(deepEnd),
-    title: 'Deep focus work (Priority #1)',
-    category: 'focus',
-    done: false,
-  });
-
-  if (deepEnd < mobM - 15) {
-    items.push({
-      id: generateId('tb'),
-      start: fromMinutes(deepEnd),
-      end: fromMinutes(mobM),
-      title: 'Collaboration, email & meetings',
-      category: 'work',
-      done: false,
-    });
-  }
-
-  items.push({
-    id: generateId('tb'),
-    start: fromMinutes(mobM),
-    end: fromMinutes(Math.min(1430, mobM + 45)),
-    title: 'Lunch & 10-min movement break',
-    category: 'health',
-    done: false,
-  });
-
-  const pmStart = Math.min(1430, mobM + 45);
-  if (pmStart < workE - 15) {
-    items.push({
-      id: generateId('tb'),
-      start: fromMinutes(pmStart),
-      end: fromMinutes(workE),
-      title: 'Afternoon execution & wrap-up',
-      category: 'work',
-      done: false,
-    });
-  }
-
-  items.push(
-    {
-      id: generateId('tb'),
-      start: fromMinutes(trainM),
-      end: fromMinutes(Math.min(1430, trainM + 40)),
-      title: profile.routine === 'walking' ? 'Easy outdoor walk' : 'Training / movement session',
-      category: 'fitness',
-      done: false,
-    },
-    {
-      id: generateId('tb'),
-      start: fromMinutes(Math.min(1380, Math.max(trainM + 60, 19 * 60 + 30))),
-      end: fromMinutes(Math.min(1425, Math.max(trainM + 105, 20 * 60 + 15))),
-      title: 'Dinner & unplug',
-      category: 'personal',
-      done: false,
-    },
-    {
-      id: generateId('tb'),
-      start: '22:00',
-      end: '22:45',
-      title: 'Plan tomorrow & screen-free wind-down',
-      category: 'rest',
-      done: false,
-    },
-    {
-      id: generateId('tb'),
-      start: '22:45',
-      end: '23:00',
-      title: 'Lights out (target 7.5+ hrs sleep)',
-      category: 'rest',
-      done: false,
+  const items: TimeBlock[] = [];
+  const add = (start:number,end:number,title:string,category:BlockCategory) => {
+    if(end<=start)return;
+    items.push({id:generateId('tb'),start:fromMinutes(start),end:fromMinutes(end),title,category,done:false});
+  };
+  // Subtract occupied time, rather than showing two incompatible blocks as scheduled.
+  const free = (start:number,end:number): Array<[number,number]> => {
+    let slots: Array<[number,number]> = [[Math.max(0,start),Math.min(1439,end)]];
+    for (const occupied of items) {
+      const s=toMinutes(occupied.start),e=toMinutes(occupied.end);
+      slots=slots.flatMap(([a,b]) => e<=a || s>=b ? [[a,b]] : [[a,Math.min(b,s)],[Math.max(a,e),b]]);
     }
-  );
-
+    return slots.filter(([a,b])=>b>a);
+  };
+  const optional = (start:number,end:number,title:string,category:BlockCategory,min=15) => {
+    const slot=free(start,end).find(([a,b])=>b-a>=min);
+    if(slot)add(slot[0],slot[1],title,category);
+  };
+  optional(mobM,mobM+45,'Meal & movement break','health');
+  optional(trainM,trainM+40,profile.safety==='none' ?
+    (profile.routine==='walking'?'Easy walk':'Optional training / movement') : 'Review your movement plan before exercising','fitness');
+  const workWindows: Array<[number,number]> = workS<workE ? [[workS,workE]] : workS>workE ? [[0,workE],[workS,1439]] : [];
+  let focusBudget=120;
+  for(const [start,end] of workWindows) for(const [a,b] of free(start,end)) {
+    const focus=Math.min(focusBudget,b-a);
+    if(focus>0){add(a,a+focus,'Deep focus work','focus');focusBudget-=focus;}
+    add(a+focus,b,'Work, collaboration & wrap-up','work');
+  }
+  optional(390,435,'Wake up, hydrate & morning light','health');
+  optional(435,465,'Breakfast & top priorities','personal');
+  if(profile.study) optional(465,525,'Protected study','study');
+  const dinner=Math.max(trainM+60,19*60+30);
+  optional(dinner,dinner+45,'Dinner & unplug','personal');
+  optional(1320,1365,'Plan tomorrow & wind down','rest');
+  optional(1365,1380,'Prepare for sleep','rest');
   return sortTimeBlocks(items);
 };
 
@@ -326,7 +302,7 @@ export const computeDayScheduleStats = (day: DailyPlannerData) => {
 export const computeYearOverview = (
   daysMap: Record<string, DailyPlannerData>,
   goals: YearGoal[],
-  profileLogs: Record<string, { status?: string; mins?: string; walk?: string }>
+  profileLogs: Record<string, YearActivityLog>
 ) => {
   let plannedDays = 0;
   let totalFocusMins = 0;
@@ -335,7 +311,7 @@ export const computeYearOverview = (
   let completedBlocks = 0;
 
   for (const [k, d] of Object.entries(daysMap)) {
-    if (!k.startsWith('2027-')) continue;
+    if (!is2027Date(k)) continue;
     if (d.blocks.length > 0 || d.tasks.length > 0 || d.focusMinutes > 0 || d.intention.trim()) {
       plannedDays++;
     }
@@ -347,8 +323,8 @@ export const computeYearOverview = (
 
   let fitnessActiveDays2027 = 0;
   for (const [k, l] of Object.entries(profileLogs)) {
-    if (!k.startsWith('2027-')) continue;
-    if (l.status || Number(l.mins) > 0 || Number(l.walk) > 0) fitnessActiveDays2027++;
+    if (!is2027Date(k)) continue;
+    if (hasFitnessActivity(l)) fitnessActiveDays2027++;
   }
 
   const goalsDone = goals.filter((g) => g.done || g.progress >= 100).length;
@@ -370,51 +346,51 @@ export const computeYearOverview = (
   };
 };
 
-export const buildDayIcs = (dateKey: string, blocks: TimeBlock[], titlePrefix = 'Tempo'): string => {
-  const safeDate = isValidDateKey(dateKey) ? dateKey.replace(/-/g, '') : '20270101';
-  const toIcsTime = (hhmm: string) => `${hhmm.replace(':', '')}00`;
-  const events = sortTimeBlocks(blocks).map((b) => {
-    const cleanTitle = b.title.replace(/[,;\\\r\n]/g, ' ');
-    return [
-      'BEGIN:VEVENT',
-      `UID:${b.id}@tempo.app`,
-      `DTSTART:${safeDate}T${toIcsTime(b.start)}`,
-      `DTEND:${safeDate}T${toIcsTime(b.end)}`,
-      `SUMMARY:${titlePrefix}: ${cleanTitle}`,
-      `DESCRIPTION:Category: ${BLOCK_CATEGORY_META[b.category].label}`,
-      'END:VEVENT',
-    ].join('\r\n');
-  });
-  return [
-    'BEGIN:VCALENDAR',
-    'VERSION:2.0',
-    'PRODID:-//Tempo//2027 Life & Focus Scheduler//EN',
-    ...events,
-    'END:VCALENDAR',
-  ].join('\r\n');
+const slash = String.fromCharCode(92);
+const crlf = String.fromCharCode(13,10);
+const icsEscape = (value: string): string => value
+  .replaceAll(slash,slash+slash)
+  .replaceAll(crlf,slash+'n')
+  .replaceAll(String.fromCharCode(13),slash+'n')
+  .replaceAll(String.fromCharCode(10),slash+'n')
+  .replaceAll(',',slash+',')
+  .replaceAll(';',slash+';');
+const icsStamp = () => new Date().toISOString().split('.')[0].replace(/[-:]/g,'')+'Z';
+const icsTime = (value:string) => value.replace(':','')+'00';
+const compactDate = (value:string) => value.replace(/-/g,'');
+const foldLine = (line:string):string => {
+  const encoder=new TextEncoder();
+  let out='',part='',bytes=0;
+  for(const char of line) {
+    const n=encoder.encode(char).length;
+    if(bytes+n>75){out+=part+crlf;part=' ';bytes=1;}
+    part+=char;bytes+=n;
+  }
+  return out+part;
 };
-
-export const build2027GoalsIcs = (goals: YearGoal[]): string => {
-  const events = goals.map((g) => {
-    const safeDate = isValidDateKey(g.targetDate) ? g.targetDate.replace(/-/g, '') : '20271231';
-    const nextD = parseDate(isValidDateKey(g.targetDate) ? g.targetDate : '2027-12-31');
-    nextD.setDate(nextD.getDate() + 1);
-    const endDate = `${nextD.getFullYear()}${pad2(nextD.getMonth() + 1)}${pad2(nextD.getDate())}`;
-    return [
-      'BEGIN:VEVENT',
-      `UID:${g.id}@tempo.app`,
-      `DTSTART;VALUE=DATE:${safeDate}`,
-      `DTEND;VALUE=DATE:${endDate}`,
-      `SUMMARY:2027 Goal: ${g.title.replace(/[,;\\\r\n]/g, ' ')}`,
-      `DESCRIPTION:${PILLAR_META[g.pillar].label} (${g.quarter}) · Progress ${g.progress}%`,
-      'END:VEVENT',
-    ].join('\r\n');
-  });
-  return [
-    'BEGIN:VCALENDAR',
-    'VERSION:2.0',
-    'PRODID:-//Tempo//2027 Annual Goals//EN',
-    ...events,
-    'END:VCALENDAR',
-  ].join('\r\n');
+const calendar = (events:string[][]):string => ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Tempo//2027 Planner//EN','CALSCALE:GREGORIAN',...events.flat(),'END:VCALENDAR'].map(foldLine).join(crlf)+crlf;
+const blockEvents=(dateKey:string,blocks:TimeBlock[],stamp:string,titlePrefix='Tempo'):string[][] => {
+  if(!isValidDateKey(dateKey))return [];
+  return sortTimeBlocks(blocks).filter(b=>blockDurationMins(b)>0).map(b=>[
+    'BEGIN:VEVENT',`UID:${icsEscape(dateKey+'-'+b.id)}@tempo.app`,`DTSTAMP:${stamp}`,
+    `DTSTART:${compactDate(dateKey)}T${icsTime(b.start)}`,
+    `DTEND:${compactDate(dateKey)}T${icsTime(b.end)}`,
+    `SUMMARY:${icsEscape(titlePrefix+': '+b.title)}`,
+    `DESCRIPTION:${icsEscape('Category: '+BLOCK_CATEGORY_META[b.category].label)}`,'END:VEVENT'
+  ]);
+};
+const goalEvents=(goals:YearGoal[],stamp:string):string[][] => goals.filter(g=>is2027Date(g.targetDate)).map(g=>{
+  const next=parseDate(g.targetDate);next.setDate(next.getDate()+1);
+  const endDate=`${next.getFullYear()}${pad2(next.getMonth()+1)}${pad2(next.getDate())}`;
+  return ['BEGIN:VEVENT',`UID:goal-${icsEscape(g.id)}@tempo.app`,`DTSTAMP:${stamp}`,
+    `DTSTART;VALUE=DATE:${compactDate(g.targetDate)}`,`DTEND;VALUE=DATE:${endDate}`,
+    `SUMMARY:${icsEscape('2027 Goal: '+g.title)}`,`DESCRIPTION:${icsEscape(PILLAR_META[g.pillar].label+' ('+g.quarter+') - Progress '+g.progress+'%')}`,'END:VEVENT'];
+});
+export const buildDayIcs=(dateKey:string,blocks:TimeBlock[],titlePrefix='Tempo') => calendar(blockEvents(dateKey,blocks,icsStamp(),titlePrefix));
+export const build2027GoalsIcs=(goals:YearGoal[]) => calendar(goalEvents(goals,icsStamp()));
+export const buildYearPlanIcs=(days:Record<string,DailyPlannerData>,goals:YearGoal[]) => {
+  const stamp=icsStamp();
+  const events=Object.entries(days).filter(([date])=>is2027Date(date)).sort(([a],[b])=>a.localeCompare(b))
+    .flatMap(([date,day])=>blockEvents(date,day.blocks,stamp));
+  return calendar([...events,...goalEvents(goals,stamp)]);
 };

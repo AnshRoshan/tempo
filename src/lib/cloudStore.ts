@@ -189,7 +189,7 @@ export async function fetchUserWorkspace(uid: string): Promise<{
             query(collection(db, exPath), where('ownerId', '==', uid), limit(MAX_CUSTOM_EXERCISES + 4))
           ),
           getDocs(
-            query(collection(db, logPath), where('ownerId', '==', uid), limit(120))
+            query(collection(db, logPath), where('ownerId', '==', uid), limit(400))
           ),
         ]);
         const customExercises: CustomExercise[] = exSnap.docs.map((d) => ({
@@ -244,7 +244,7 @@ export async function deleteCloudProfile(uid: string, profileId: string): Promis
     );
     exSnap.docs.forEach((d) => batch.delete(d.ref));
     const logSnap = await getDocs(
-      query(collection(db, `${path}/logs`), where('ownerId', '==', uid), limit(200))
+      query(collection(db, `${path}/logs`), where('ownerId', '==', uid), limit(400))
     );
     logSnap.docs.forEach((d) => batch.delete(d.ref));
     batch.delete(doc(db, 'users', uid, 'profiles', profileId));
@@ -309,7 +309,7 @@ export async function uploadProfileBundleToCloud(
   const path = `users/${uid}/profiles/${profile.id}`;
   try {
     await setDoc(doc(db, 'users', uid, 'profiles', profile.id), toProfileWritePayload(uid, profile, true));
-    const batch = writeBatch(db);
+    let batch = writeBatch(db);
     let ops = 0;
     for (const ex of profile.customExercises.slice(0, MAX_CUSTOM_EXERCISES)) {
       batch.set(
@@ -319,8 +319,8 @@ export async function uploadProfileBundleToCloud(
       ops++;
     }
     const extraKeys = profile.customExercises.map((e) => e.id);
-    for (const [dateKey, log] of Object.entries(profile.logs).slice(0, 120)) {
-      if (ops >= 400) break;
+    for (const [dateKey, log] of Object.entries(profile.logs).slice(0, 2500)) {
+      if (ops >= 400) { await batch.commit(); batch = writeBatch(db); ops = 0; }
       batch.set(
         doc(db, 'users', uid, 'profiles', profile.id, 'logs', dateKey),
         toLogWritePayload(uid, dateKey, log, profile.habits, extraKeys)

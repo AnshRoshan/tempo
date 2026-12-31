@@ -1,22 +1,24 @@
 import React, { useMemo, useState } from 'react';
 import {
-  Calendar,
   Check,
   Download,
   Plus,
   Trash2,
 } from 'lucide-react';
-import { generateId, pad2 } from '../lib/tempoLogic';
+import { generateId } from '../lib/tempoLogic';
 import type { TrainingProfile } from '../lib/tempoTypes';
 import {
   build2027GoalsIcs,
+  buildYearPlanIcs,
   computeYearOverview,
-  MONTHS_2027,
+  RESOLUTION_TEMPLATES,
+  is2027Date,
   PILLAR_META,
   QUARTER_THEMES,
 } from '../lib/yearPlanner';
 import type { DailyPlannerData, LifePillar, YearGoal } from '../lib/yearPlanner';
 import { EmptyState } from './UiPrimitives';
+import { AnnualCalendar } from './AnnualCalendar';
 
 interface Year2027PanelProps {
   profile: TrainingProfile;
@@ -24,13 +26,13 @@ interface Year2027PanelProps {
   daysMap: Record<string, DailyPlannerData>;
   goals: YearGoal[];
   onPickDayForFocus: (dateKey: string) => void;
+  onToggleHabit: (dateKey: string, habit: string, checked: boolean) => void;
+  onEditHabits: () => void;
   onSaveGoal: (goal: YearGoal) => void;
   onDeleteGoal: (goalId: string) => void;
   onDownloadIcs: (content: string, filename: string) => void;
   onToast: (msg: string) => void;
 }
-
-const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
 export const Year2027Panel: React.FC<Year2027PanelProps> = ({
   profile,
@@ -38,18 +40,17 @@ export const Year2027Panel: React.FC<Year2027PanelProps> = ({
   daysMap,
   goals,
   onPickDayForFocus,
+  onToggleHabit,
+  onEditHabits,
   onSaveGoal,
   onDeleteGoal,
   onDownloadIcs,
   onToast,
 }) => {
-  const initialMonthIdx = selectedDate.startsWith('2027-')
-    ? Math.max(0, Math.min(11, Number(selectedDate.slice(5, 7)) - 1))
-    : 0;
-  const [activeMonthIdx, setActiveMonthIdx] = useState(initialMonthIdx);
   const [quarterFilter, setQuarterFilter] = useState<'All' | 'Q1' | 'Q2' | 'Q3' | 'Q4' | 'Year'>('All');
 
   // New goal form
+  const [editingGoal, setEditingGoal] = useState<string | null>(null);
   const [title, setTitle] = useState('');
   const [pillar, setPillar] = useState<LifePillar>('fitness');
   const [quarter, setQuarter] = useState<YearGoal['quarter']>('Q1');
@@ -61,42 +62,6 @@ export const Year2027Panel: React.FC<Year2027PanelProps> = ({
     [daysMap, goals, profile.logs]
   );
 
-  const monthInfo = MONTHS_2027[activeMonthIdx];
-
-  // Build calendar cells (Mon-start) for active 2027 month
-  const calendarCells = useMemo(() => {
-    const firstDay = new Date(2027, monthInfo.idx, 1, 12, 0, 0).getDay(); // 0=Sun..6=Sat
-    const mondayOffset = (firstDay + 6) % 7;
-    const cells: Array<{ dateKey: string | null; dayNum: number }> = [];
-    for (let i = 0; i < mondayOffset; i++) cells.push({ dateKey: null, dayNum: 0 });
-    for (let d = 1; d <= monthInfo.daysInMonth; d++) {
-      const k = `2027-${pad2(monthInfo.idx + 1)}-${pad2(d)}`;
-      cells.push({ dateKey: k, dayNum: d });
-    }
-    return cells;
-  }, [monthInfo]);
-
-  const monthCounts = useMemo(
-    () =>
-      MONTHS_2027.map((m) => {
-        const prefix = `2027-${pad2(m.idx + 1)}-`;
-        let planned = 0;
-        let fitness = 0;
-        for (const [k, d] of Object.entries(daysMap)) {
-          if (k.startsWith(prefix) && (d.blocks.length > 0 || d.tasks.length > 0 || d.focusMinutes > 0)) {
-            planned++;
-          }
-        }
-        for (const [k, l] of Object.entries(profile.logs)) {
-          if (k.startsWith(prefix) && (l.status || Number(l.mins) > 0 || Number(l.walk) > 0)) {
-            fitness++;
-          }
-        }
-        return { planned, fitness };
-      }),
-    [daysMap, profile.logs]
-  );
-
   const filteredGoals = useMemo(
     () => (quarterFilter === 'All' ? goals : goals.filter((g) => g.quarter === quarterFilter)),
     [goals, quarterFilter]
@@ -105,20 +70,22 @@ export const Year2027Panel: React.FC<Year2027PanelProps> = ({
   const handleAddGoal = (e: React.FormEvent) => {
     e.preventDefault();
     const clean = title.trim();
-    if (!clean) return;
+    if (!clean || !is2027Date(targetDate)) { onToast('Choose a goal name and a valid 2027 due date'); return; }
     onSaveGoal({
-      id: generateId('g'),
+      id: editingGoal || generateId('g'),
       title: clean.slice(0, 120),
       pillar,
       quarter,
-      progress: 0,
+      progress: goals.find(g => g.id === editingGoal)?.progress ?? 0,
       targetDate: targetDate || '2027-12-31',
-      done: false,
+      done: goals.find(g => g.id === editingGoal)?.done ?? false,
       note: note.trim().slice(0, 300),
     });
+    setEditingGoal(null);
+    setQuarterFilter('All');
     setTitle('');
     setNote('');
-    onToast('2027 goal added');
+    onToast('Resolution saved');
   };
 
   const handleExportGoals = () => {
@@ -132,6 +99,14 @@ export const Year2027Panel: React.FC<Year2027PanelProps> = ({
 
   return (
     <div className="space-y-5 min-w-0">
+      <AnnualCalendar key={profile.id} profile={profile} selectedDate={selectedDate} daysMap={daysMap} onPickDayForFocus={onPickDayForFocus} onToggleHabit={onToggleHabit} onEditHabits={onEditHabits} />
+      <div className="flex flex-wrap gap-2 justify-end">
+        <button type="button" onClick={() => {
+          if (!goals.length && !Object.values(daysMap).some(d=>is2027Date(d.dateKey)&&d.blocks.length)) {onToast('Add at least one planned block or resolution first');return;}
+          onDownloadIcs(buildYearPlanIcs(daysMap,goals),'tempo-2027-plans.ics');
+          onToast('Full-year schedule downloaded');
+        }} className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-[var(--line)] px-3 text-xs font-semibold bg-[var(--card)] hover:bg-[var(--tint)]"><Download size={14}/> Export year schedule (.ics)</button>
+      </div>
       {/* 2027 Year Overview Strip */}
       <div className="min-w-0 grid grid-cols-2 sm:grid-cols-5 rounded-2xl border border-[var(--line)] bg-[var(--card)] shadow-[var(--shadow)] py-4 divide-y sm:divide-y-0 sm:divide-x divide-[var(--line)]">
         <div className="px-4 py-1 sm:py-0">
@@ -174,106 +149,6 @@ export const Year2027Panel: React.FC<Year2027PanelProps> = ({
         </div>
       </div>
 
-      {/* 12-Month Interactive 2027 Calendar */}
-      <section className="min-w-0 rounded-2xl border border-[var(--line)] bg-[var(--card)] p-4 sm:p-5 shadow-[var(--shadow)] space-y-4">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <p className="font-mono-num text-[11px] font-semibold tracking-[0.06em] text-[var(--sub)]">
-              Whole-year planner · 365 days
-            </p>
-            <h2 className="text-[22px] font-bold mt-1">2027 calendar</h2>
-            <p className="text-[13px] text-[var(--sub)] mt-0.5">
-              Select any month, then tap any day to plan tasks, time blocks and focus sessions.
-            </p>
-          </div>
-          <Calendar className="w-5 h-5 text-[var(--blue)] shrink-0 mt-1" />
-        </div>
-
-        {/* 12-month switcher */}
-        <div className="grid grid-cols-3 sm:grid-cols-6 lg:grid-cols-12 gap-1.5">
-          {MONTHS_2027.map((m, idx) => {
-            const active = idx === activeMonthIdx;
-            const c = monthCounts[idx];
-            return (
-              <button
-                key={m.key}
-                type="button"
-                onClick={() => setActiveMonthIdx(idx)}
-                className={`min-h-[48px] rounded-xl border px-2 py-1.5 text-center transition ${
-                  active
-                    ? 'bg-[var(--blue)] border-[var(--blue)] text-[var(--accent-ink)]'
-                    : 'bg-[var(--tint)]/35 border-[var(--line)] hover:border-[var(--blue)]'
-                }`}
-              >
-                <span className="block text-[12.5px] font-bold leading-tight">{m.short}</span>
-                <span className={`block text-[10px] mt-0.5 tabular-nums ${active ? 'opacity-85' : 'text-[var(--sub)]'}`}>
-                  {c.planned + c.fitness > 0 ? `${c.planned + c.fitness} logs` : m.quarter}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Active Month Grid */}
-        <div className="rounded-xl border border-[var(--line)] bg-[var(--tint)]/25 p-3 sm:p-4">
-          <div className="flex items-center justify-between mb-3">
-            <h3 className="text-[17px] font-bold">
-              {monthInfo.name} 2027
-              <span className="ml-2 text-[12px] font-medium text-[var(--sub)]">{monthInfo.quarter}</span>
-            </h3>
-            <div className="flex items-center gap-3 text-[11px] text-[var(--sub)]">
-              <span className="inline-flex items-center gap-1">
-                <span className="w-2 h-2 rounded-full bg-[var(--dot-schedule)]" /> Schedule
-              </span>
-              <span className="inline-flex items-center gap-1">
-                <span className="w-2 h-2 rounded-full bg-[var(--dot-fitness)]" /> Fitness
-              </span>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-7 gap-1 mb-1">
-            {WEEKDAYS.map((wd) => (
-              <div key={wd} className="text-center text-[10.5px] font-semibold text-[var(--sub)] py-1">
-                {wd}
-              </div>
-            ))}
-          </div>
-
-          <div className="grid grid-cols-7 gap-1">
-            {calendarCells.map((cell, i) => {
-              if (!cell.dateKey) return <div key={`empty-${i}`} className="h-[44px]" />;
-              const k = cell.dateKey;
-              const isSelected = k === selectedDate;
-              const d = daysMap[k];
-              const hasSchedule = Boolean(
-                d && (d.blocks.length > 0 || d.tasks.length > 0 || d.focusMinutes > 0 || d.intention.trim())
-              );
-              const l = profile.logs[k];
-              const hasFitness = Boolean(l && (l.status || Number(l.mins) > 0 || Number(l.walk) > 0));
-              return (
-                <button
-                  key={k}
-                  type="button"
-                  onClick={() => onPickDayForFocus(k)}
-                  aria-label={`Plan ${k}`}
-                  className={`h-[44px] rounded-xl border flex flex-col items-center justify-center gap-1 transition ${
-                    isSelected
-                      ? 'bg-[var(--pale)] border-[var(--blue)] font-bold text-[var(--blue)]'
-                      : 'bg-[var(--card)] border-[var(--line)] hover:border-[var(--blue)]'
-                  }`}
-                >
-                  <span className="text-[12.5px] tabular-nums leading-none">{cell.dayNum}</span>
-                  <span className="flex items-center gap-1 h-1.5">
-                    {hasSchedule && <span className="w-1.5 h-1.5 rounded-full bg-[var(--dot-schedule)]" />}
-                    {hasFitness && <span className="w-1.5 h-1.5 rounded-full bg-[var(--dot-fitness)]" />}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      </section>
-
       {/* Quarterly Roadmap */}
       <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
         {QUARTER_THEMES.map((qt) => {
@@ -309,13 +184,13 @@ export const Year2027Panel: React.FC<Year2027PanelProps> = ({
       </section>
 
       {/* 2027 Annual Goals & Pillars */}
-      <section className="min-w-0 rounded-2xl border border-[var(--line)] bg-[var(--card)] p-4 sm:p-5 shadow-[var(--shadow)] space-y-4">
+      <section id="resolutions" style={{ scrollMarginTop: 76 }} className="min-w-0 rounded-2xl border border-[var(--line)] bg-[var(--card)] p-4 sm:p-5 shadow-[var(--shadow)] space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <p className="font-mono-num text-[11px] font-semibold tracking-[0.06em] text-[var(--sub)]">
               Life pillars · {quarterFilter === 'All' ? 'All 2027' : quarterFilter}
             </p>
-            <h2 className="text-[22px] font-bold mt-1">2027 annual goals</h2>
+            <h2 className="text-[22px] font-bold mt-1">2027 resolutions</h2>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             {(['All', 'Q1', 'Q2', 'Q3', 'Q4', 'Year'] as const).map((qf) => (
@@ -343,6 +218,16 @@ export const Year2027Panel: React.FC<Year2027PanelProps> = ({
           </div>
         </div>
 
+        <div className="rounded-xl border border-[var(--line)] p-3 bg-[var(--tint)]/25">
+          <p className="text-sm font-bold">Start with an idea, make it your own</p>
+          <p className="text-xs text-[var(--sub)] mt-1">Choose a prompt to fill the editable form below. Nothing is added until you save it.</p>
+          <div className="flex flex-wrap gap-2 mt-3">
+            {RESOLUTION_TEMPLATES.map(t => <button key={t.title} type="button" onClick={() => {
+              setEditingGoal(null); setTitle(t.title); setPillar(t.pillar); setQuarter('Year'); setTargetDate('2027-12-31'); setNote(t.note);
+              document.getElementById('resolution-form')?.scrollIntoView({ block: 'nearest' });
+            }} className="min-h-10 px-3 rounded-xl text-xs font-semibold border border-[var(--line)] bg-[var(--card)] hover:border-[var(--blue)]">{t.title}</button>)}
+          </div>
+        </div>
         {/* Goals List */}
         {filteredGoals.length === 0 ? (
           <EmptyState
@@ -395,9 +280,13 @@ export const Year2027Panel: React.FC<Year2027PanelProps> = ({
                         <p className="text-[12px] text-[var(--sub)] mt-1 leading-relaxed">{g.note}</p>
                       )}
                     </div>
+                    <button type="button" aria-label={`Edit goal ${g.title}`} onClick={() => {
+                      setEditingGoal(g.id); setTitle(g.title); setPillar(g.pillar); setQuarter(g.quarter); setTargetDate(g.targetDate); setNote(g.note || '');
+                      document.getElementById('resolution-form')?.scrollIntoView({ block: 'nearest' });
+                    }} className="min-h-8 px-2 rounded-lg text-xs font-semibold border border-[var(--line)]">Edit</button>
                     <button
                       type="button"
-                      onClick={() => onDeleteGoal(g.id)}
+                      onClick={() => { if (window.confirm('Remove this resolution?')) onDeleteGoal(g.id); }}
                       aria-label={`Delete goal ${g.title}`}
                       className="w-8 h-8 rounded-lg grid place-items-center text-[var(--sub)] hover:bg-[var(--card)] hover:text-[var(--warn)] shrink-0"
                     >
@@ -430,9 +319,11 @@ export const Year2027Panel: React.FC<Year2027PanelProps> = ({
         )}
 
         {/* Add Goal Form */}
-        <form onSubmit={handleAddGoal} className="pt-4 border-t border-[var(--line)] grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+        <form id="resolution-form" onSubmit={handleAddGoal} className="pt-4 border-t border-[var(--line)] grid grid-cols-1 sm:grid-cols-12 gap-2.5">
           <input
             type="text"
+            aria-label="Resolution title"
+            required
             maxLength={120}
             value={title}
             onChange={(e) => setTitle(e.target.value)}
@@ -479,7 +370,7 @@ export const Year2027Panel: React.FC<Year2027PanelProps> = ({
             className="sm:col-span-2 inline-flex items-center justify-center gap-1 min-h-[42px] px-3 rounded-xl bg-[var(--blue)] text-[var(--accent-ink)] text-[13px] font-semibold hover:opacity-95 whitespace-nowrap"
           >
             <Plus className="w-4 h-4" />
-            Add goal
+            {editingGoal ? 'Save edit' : 'Add goal'}
           </button>
           <input
             type="text"
@@ -491,11 +382,13 @@ export const Year2027Panel: React.FC<Year2027PanelProps> = ({
           />
           <input
             type="date"
+            min="2027-01-01" max="2027-12-31" required
             aria-label="Goal target date"
             value={targetDate}
             onChange={(e) => setTargetDate(e.target.value)}
             className="sm:col-span-3 min-h-[38px] rounded-xl border border-[var(--line)] bg-[var(--card)] px-3 text-[12.5px] tabular-nums"
           />
+          {editingGoal && <button type="button" onClick={() => {setEditingGoal(null);setTitle('');setNote('');}} className="sm:col-span-12 text-xs font-semibold underline text-[var(--sub)]">Cancel edit</button>}
         </form>
       </section>
     </div>

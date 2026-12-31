@@ -19,10 +19,12 @@ import { formatDate, MAX_CUSTOM_EXERCISES } from '../lib/tempoLogic';
 import type { BackupSnapshot } from '../lib/backupStore';
 import type { CustomExercise, ThemeMode, TrainingProfile, UnitSystem, UserAccountInfo } from '../lib/tempoTypes';
 import { PWAInstallButton } from './PWAInstallButton';
+import { GoogleGMark } from './GoogleGMark';
 
 interface ProfileViewProps {
   profile: TrainingProfile;
   user: UserAccountInfo | null;
+  cloudEnabled: boolean;
   authLoading: boolean;
   authError: string;
   syncStatus: string;
@@ -71,18 +73,10 @@ const SAFETY_LABELS = {
   flag: 'A restriction or concerning symptom was reported. Exercise prescription is paused pending guidance.',
 };
 
-export const GoogleGMark: React.FC<{ className?: string }> = ({ className = 'w-[18px] h-[18px]' }) => (
-  <svg viewBox="0 0 48 48" className={`${className} shrink-0`} aria-hidden="true">
-    <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z" />
-    <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z" />
-    <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z" />
-    <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z" />
-  </svg>
-);
-
 export const ProfileView: React.FC<ProfileViewProps> = ({
   profile,
   user,
+  cloudEnabled,
   authLoading,
   authError,
   syncStatus,
@@ -157,7 +151,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           Profile & settings
         </h1>
         <p className="text-[14px] text-[var(--sub)] mt-1">
-          Google cloud account, daily goals, privacy lock, health sync and custom exercises.
+          Manage your dashboard, daily habits, local backups and optional cloud settings.
         </p>
       </div>
 
@@ -167,16 +161,18 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           <div className="flex items-start justify-between gap-2">
             <div>
               <p className="font-mono-num text-[11px] font-semibold tracking-[0.06em] text-[var(--sub)]">
-                Firebase Cloud · {syncStatus}
+                {cloudEnabled ? 'Firebase preview' : 'Local workspace'} · {syncStatus}
               </p>
               <h2 className="text-[22px] font-bold mt-1">
-                {user ? 'Signed in with Google' : 'Connect Google account'}
+                {user ? 'Signed in with Google' : cloudEnabled ? 'Connect Google account' : 'Your data, your device'}
               </h2>
             </div>
             <ShieldCheck className={`w-5 h-5 shrink-0 ${user ? 'text-[var(--blue)]' : 'text-[var(--sub)]'}`} />
           </div>
 
-          {user ? (
+          {!cloudEnabled ? (
+            <p className="text-sm text-[var(--sub)] leading-relaxed">This launch build stores journals and resolutions in this browser. No account required. Export backups regularly; browser storage is not encrypted or synced between devices. Cloud sign-in is disabled until the deployment is configured and tested.</p>
+          ) : user ? (
             <div className="space-y-4">
               <div className="flex items-center gap-3">
                 {user.photoURL ? (
@@ -201,7 +197,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 </div>
               </div>
               <p className="text-[13px] text-[var(--sub)] leading-relaxed">
-                All plans, logs, wellness data and GPS routes are strictly isolated to your Google account in Cloud Firestore.
+                Cloud sync is a preview. Keep a local backup, and avoid entering sensitive information on a shared device.
               </p>
               <div className="flex flex-wrap gap-2">
                 <button
@@ -235,7 +231,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           ) : (
             <div className="space-y-3">
               <p className="text-[13.5px] text-[var(--sub)] leading-relaxed">
-                Sign in with Google to activate real-time cloud backup and your own private dashboard across Android phones, tablets and computers.
+                Google sign-in is an optional preview. Cloud backup depends on the configured Firebase project and rules.
               </p>
               <button
                 type="button"
@@ -511,7 +507,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             </button>
           </div>
           <p className="text-[13.5px] text-[var(--sub)] leading-relaxed">
-            Tempo saves a rolling daily snapshot (last 5 days) with integrity checksums automatically. Export JSON or CSV anytime for off-device safekeeping.
+            Tempo saves a rolling daily snapshot (last 5 days) with integrity checksums automatically. Export a JSON backup of the active profile, daily planner and resolutions for off-device safekeeping. GPS and wellness extras are not included.
           </p>
 
           {backupSnapshots.length > 0 && (
@@ -585,7 +581,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             <div className="space-y-1">
               <p className="text-[13px] font-bold text-[var(--ink)]">1. Secure & backed up (active)</p>
               <p className="text-[12.5px] text-[var(--sub)] leading-relaxed">
-                Google Sign-In with owner-isolated cloud rules, server-side rate limiting, security headers, request timeouts, idempotency keys, and rolling daily backup snapshots.
+                Local profiles and rolling backup snapshots. Optional Firebase and Express integrations require separate deployment verification.
               </p>
             </div>
             <div className="space-y-1">

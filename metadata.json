@@ -1,6 +1,8 @@
 {
   "name": "Tempo",
-  "description": "Personal 90-day training journal with custom routines, progress insights, Google Sign-In cloud sync, and offline Android app support.",
+  "description": "Full-year 2027 resolution, habit, focus and fitness planner.",
   "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
 }

@@ -5,11 +5,18 @@ import {
   build2027GoalsIcs,
   buildBalancedDayBlocks,
   buildDayIcs,
+  buildYearPlanIcs,
   computeDayScheduleStats,
   computeYearOverview,
   findNextBlock,
   fromMinutes,
   MONTHS_2027,
+  clamp2027Date,
+  monthDateCells,
+  is2027Date,
+  yearHabitStats,
+  hasFitnessActivity,
+  hasPlannedDay,
   sortTimeBlocks,
   toMinutes,
 } from './yearPlanner';
@@ -92,4 +99,66 @@ test('ICS exporters produce valid VCALENDAR outputs', () => {
   ]);
   assert.ok(goalIcs.includes('DTSTART;VALUE=DATE:20271115'));
   assert.ok(goalIcs.includes('END:VCALENDAR'));
+});
+
+test('full-year summary includes exactly 365 unique real local dates, aligned Monday first', () => {
+  const months = MONTHS_2027.map(m => monthDateCells(m.idx));
+  assert.ok(months.every(cells => cells.length === 42));
+  const dates = months.flat().filter(Boolean);
+  assert.equal(dates.length, 365);
+  assert.equal(new Set(dates).size, 365);
+  assert.equal(dates[0], '2027-01-01');
+  assert.equal(dates.at(-1), '2027-12-31');
+  assert.equal(months[0][4], '2027-01-01');
+  assert.equal(months[1][0], '2027-02-01');
+  assert.equal(is2027Date('2027-02-29'), false);
+  assert.equal(clamp2027Date('2026-12-31'), '2027-01-01');
+  assert.equal(clamp2027Date('2028-01-01'), '2027-12-31');
+});
+
+test('annual habit totals include December and exclude future, prior years and stale habits', () => {
+  const logs = {
+    '2026-12-31': {habits:{Read:true}},
+    '2027-01-01': {habits:{Read:true,Walk:true}},
+    '2027-11-30': {habits:{Old:true}},
+    '2027-12-30': {habits:{Read:true}},
+    '2027-12-31': {habits:{Walk:true}},
+  };
+  assert.deepEqual(yearHabitStats(logs, ['Read','Walk'], '2027-12-30'), {
+    completed:[{habit:'Read',days:2},{habit:'Walk',days:1}], activeDays:2, checkIns:3
+  });
+  assert.equal(yearHabitStats(logs, ['Read','Walk'], '2027-12-31').checkIns, 4);
+  assert.equal(yearHabitStats(logs, ['Read','Walk'], '2026-12-31').checkIns, 0);
+});
+test('rest and missed entries are not mislabeled fitness days', () => {
+  assert.equal(hasFitnessActivity({status:'Rest'}),false);
+  assert.equal(hasFitnessActivity({status:'Missed'}),false);
+  assert.equal(hasFitnessActivity({status:'Partial'}),true);
+  assert.equal(hasFitnessActivity({sets:{squat:[5]}}),true);
+  assert.equal(hasPlannedDay(undefined),false);
+  assert.equal(computeYearOverview({},[],{'2027-01-01':{status:'Rest'},'2027-01-02':{walk:'10'}}).fitnessActiveDays2027,1);
+});
+
+test('suggested schedules do not overlap for daytime, late or overnight work',()=>{
+  for(const [workStart,workEnd,mob,train] of [['09:00','17:30','13:00','18:00'],['12:00','21:00','15:30','18:30'],['22:00','06:00','02:00','17:00']]){
+    const blocks=buildBalancedDayBlocks(defaultProfile({workStart,workEnd,mob,train,study:true}));
+    assert.ok(blocks.length>0);
+    for(let i=0;i<blocks.length;i++){
+      assert.ok(blockDurationMins(blocks[i])>0);
+      if(i)assert.ok(blocks[i-1].end<=blocks[i].start);
+    }
+  }
+});
+test('annual ICS includes late-year blocks and goal deadlines without duplicate UIDs',()=>{
+  const b={id:'shared',start:'09:00',end:'10:00',title:'Plan, review; repeat',category:'work' as const,done:false};
+  const day=(dateKey:string)=>({dateKey,intention:'',focusMinutes:0,pomodorosDone:0,tasks:[],blocks:[b]});
+  const result=buildYearPlanIcs({'2027-01-01':day('2027-01-01'),'2027-12-31':day('2027-12-31'),'2026-12-31':day('2026-12-31')},[
+    {id:'g1',title:'Finish a project',pillar:'career',quarter:'Year',progress:0,targetDate:'2027-12-31',done:false}
+  ]);
+  assert.equal(result.match(/BEGIN:VEVENT/g)?.length,3);
+  assert.ok(result.includes('DTSTAMP:'));
+  assert.ok(result.includes('DTSTART:20271231T090000'));
+  assert.ok(result.includes('DTEND;VALUE=DATE:20280101'));
+  const ids=result.split(String.fromCharCode(13,10)).filter(l=>l.startsWith('UID:'));
+  assert.equal(new Set(ids).size,3);
 });

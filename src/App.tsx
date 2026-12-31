@@ -1,5 +1,4 @@
 import React, { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { onAuthStateChanged, signInWithPopup, signOut } from 'firebase/auth';
 import {
   Activity,
   ArrowLeftRight,
@@ -19,10 +18,8 @@ import {
   cleanDayLog,
   computeDayPlan,
   defaultProfile,
-  exportProfileBackup,
   exportProfileToCsv,
   generateId,
-  importBackupPayload,
   inPlanRange,
   isMeaningfulLog,
   loadLocalState,
@@ -50,7 +47,7 @@ import {
   saveUserPreferences,
   uploadProfileBundleToCloud,
   upsertUserAccount,
-} from './lib/cloudStore';
+} from './lib/cloudClient';
 import {
   blankWellness,
   loadExtrasStore,
@@ -65,7 +62,8 @@ import type {
 } from './lib/fitnessTools';
 import {
   blankDailyPlanner,
-  DEFAULT_2027_GOALS,
+  clamp2027Date,
+  is2027Date,
   loadYearPlannerState,
   saveYearPlannerState,
 } from './lib/yearPlanner';
@@ -74,7 +72,7 @@ import type {
   YearGoal,
   YearPlannerState,
 } from './lib/yearPlanner';
-import { auth, googleProvider, testFirestoreConnection } from './lib/firebase';
+import { CLOUD_SYNC_ENABLED } from './lib/cloudClient';
 import type {
   CustomExercise,
   DayLog,
@@ -95,6 +93,8 @@ import {
   verifySnapshot,
 } from './lib/backupStore';
 import type { BackupSnapshot } from './lib/backupStore';
+import { exportYearProfile, readYearProfile } from './lib/yearBackup';
+import type { PlannerBackup } from './lib/yearBackup';
 import { TempoMark } from './components/Brand';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import {
@@ -106,7 +106,7 @@ import {
   SetLoggerModal,
 } from './components/Modals';
 import { PinLockScreen } from './components/PinLockModal';
-import { GoogleGMark } from './components/ProfileView';
+import { GoogleGMark } from './components/GoogleGMark';
 import { OfflineBanner, PWAInstallButton } from './components/PWAInstallButton';
 import { TodayView } from './components/TodayView';
 import { ViewSkeleton } from './components/UiPrimitives';
@@ -133,7 +133,7 @@ function getInitialViewFromUrl(): ViewName {
   } catch {
     // Ignore
   }
-  return 'Today';
+  return '90-day plan';
 }
 
 function downloadFile(content: string, filename: string, mime: string) {
@@ -156,7 +156,7 @@ function TempoApp() {
   const [backupSnapshots, setBackupSnapshots] = useState<BackupSnapshot[]>(() => loadBackupSnapshots());
   const [pinUnlocked, setPinUnlocked] = useState(false);
   const [trackSubTab, setTrackSubTab] = useState<TrackSubTab>('gps');
-  const [scheduleSubTab, setScheduleSubTab] = useState<ScheduleSubTab>('day');
+  const [scheduleSubTab, setScheduleSubTab] = useState<ScheduleSubTab>('year');
   const [storageOk, setStorageOk] = useState(initialLocal.ok);
   const [storageMsg, setStorageMsg] = useState(initialLocal.error);
 
@@ -170,7 +170,7 @@ function TempoApp() {
 
   const activeProfile = store.profiles[store.active] || Object.values(store.profiles)[0];
   const [picked, setPicked] = useState<string>(() => activePlanDay(activeProfile));
-  const [plannerDate, setPlannerDate] = useState<string>(() => todayKey());
+  const [plannerDate, setPlannerDate] = useState<string>(() => clamp2027Date(todayKey()));
   const [monthKey, setMonthKey] = useState<string>(() => `${activePlanDay(activeProfile).slice(0, 7)}-01`);
 
   const [toast, setToast] = useState('');
@@ -195,6 +195,7 @@ function TempoApp() {
     initial: CustomExercise | null;
   } | null>(null);
   const [pendingImport, setPendingImport] = useState<TrainingProfile | null>(null);
+  const [pendingYearImport, setPendingYearImport] = useState<PlannerBackup | null>(null);
   const [importError, setImportError] = useState<string | null>(null);
 
   const showToast = useCallback((msg: string) => {
@@ -227,7 +228,7 @@ function TempoApp() {
   }, [extras]);
 
   useEffect(() => {
-    saveYearPlannerState(planner);
+    if (!saveYearPlannerState(planner)) setStorageMsg("Could not save planner data. Export a JSON backup before closing.");
   }, [planner]);
 
   // Automated rolling daily snapshot (runs quietly once per day, keeps last 5)
@@ -247,12 +248,18 @@ function TempoApp() {
 
   // Initial Firestore connectivity probe
   useEffect(() => {
-    testFirestoreConnection();
+    if (CLOUD_SYNC_ENABLED) void import('./lib/firebase').then(m => m.testFirestoreConnection());
   }, []);
 
   // Firebase Auth listener & cloud workspace loader
   useEffect(() => {
-    const unsub = onAuthStateChanged(auth, async (fbUser) => {
+    if (!CLOUD_SYNC_ENABLED) { setAuthReady(true); return; }
+    let cancelled = false;
+    let unsub = () => {};
+    void Promise.all([import('firebase/auth'), import('./lib/firebase')]).then(([{ onAuthStateChanged }, {auth}]) => {
+      if (cancelled) return;
+      unsub = onAuthStateChanged(auth, async (fbUser) => {
+        if (cancelled) return;
       if (!fbUser) {
         setUser(null);
         setAuthReady(true);
@@ -332,7 +339,7 @@ function TempoApp() {
               [nextActive]:
                 cloudPlanner.goals.length > 0
                   ? cloudPlanner.goals
-                  : prev.goalsByProfile[nextActive] || DEFAULT_2027_GOALS(),
+                  : prev.goalsByProfile[nextActive] || [],
             },
           }));
           setSyncStatus('Synced to cloud');
@@ -367,14 +374,17 @@ function TempoApp() {
         showToast('Could not reach cloud — using local copy');
       }
     });
-    return () => unsub();
+    }).catch(() => { if (!cancelled) { setAuthReady(true); setSyncStatus('Cloud preview unavailable'); } });
+    return () => { cancelled = true; unsub(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const handleSignIn = async () => {
+    if (!CLOUD_SYNC_ENABLED) { showToast('Cloud sync is not enabled on this build'); return; }
     setAuthLoading(true);
     setAuthError('');
     try {
+      const [{signInWithPopup},{auth,googleProvider}] = await Promise.all([import('firebase/auth'),import('./lib/firebase')]);
       await signInWithPopup(auth, googleProvider);
       showToast('Signed in with Google');
     } catch (err) {
@@ -445,7 +455,7 @@ function TempoApp() {
           [activeProfile.id]:
             cloudPlanner.goals.length > 0
               ? cloudPlanner.goals
-              : prev.goalsByProfile[activeProfile.id] || DEFAULT_2027_GOALS(),
+              : prev.goalsByProfile[activeProfile.id] || [],
         },
       }));
       setSyncStatus('Synced to cloud');
@@ -457,6 +467,7 @@ function TempoApp() {
   };
 
   const handleSignOut = async () => {
+    const [{signOut},{auth}] = await Promise.all([import('firebase/auth'),import('./lib/firebase')]);
     await signOut(auth);
     const local = loadLocalState();
     setStore(local.state);
@@ -505,22 +516,9 @@ function TempoApp() {
   const selectedPlannerDay: DailyPlannerData =
     profilePlannerDays[plannerDate] || blankDailyPlanner(plannerDate);
   const profileYearGoals: YearGoal[] = useMemo(
-    () => planner.goalsByProfile[activeProfile.id] ?? DEFAULT_2027_GOALS(),
+    () => planner.goalsByProfile[activeProfile.id] ?? [],
     [planner.goalsByProfile, activeProfile.id]
   );
-
-  // Seed starter 2027 goals once per profile so users immediately see an inspiring roadmap
-  useEffect(() => {
-    if (!planner.goalsByProfile[activeProfile.id]) {
-      setPlanner((prev) => ({
-        ...prev,
-        goalsByProfile: {
-          ...prev.goalsByProfile,
-          [activeProfile.id]: DEFAULT_2027_GOALS(),
-        },
-      }));
-    }
-  }, [activeProfile.id, planner.goalsByProfile]);
 
   const updatePlannerDay = useCallback(
     (
@@ -559,7 +557,7 @@ function TempoApp() {
       };
     });
     if (user) {
-      saveCloudYearGoal(user.uid, activeProfile.id, goal).catch(() => {});
+      saveCloudYearGoal(user.uid, activeProfile.id, goal).catch(() => setSyncStatus('Goal saved locally; cloud sync failed'));
     }
   };
 
@@ -572,7 +570,7 @@ function TempoApp() {
       },
     }));
     if (user) {
-      deleteCloudYearGoal(user.uid, activeProfile.id, goalId).catch(() => {});
+      deleteCloudYearGoal(user.uid, activeProfile.id, goalId).catch(() => setSyncStatus('Cloud deletion failed; review before syncing'));
     }
     showToast('Goal removed');
   };
@@ -717,8 +715,8 @@ function TempoApp() {
     setMonthKey(toDayKey(d));
   };
 
-  const updateDayLog = (updater: (prev: DayLog) => DayLog, toastMsg?: string) => {
-    const prevLog = activeProfile.logs[picked] || blankDayLog();
+  const updateDayLogAtDate = (dateKey: string, updater: (prev: DayLog) => DayLog, toastMsg?: string) => {
+    const prevLog = activeProfile.logs[dateKey] || blankDayLog();
     const extraKeys = activeProfile.customExercises.map((e) => e.id);
     const updated = cleanDayLog(updater(prevLog), activeProfile.habits, extraKeys);
 
@@ -730,7 +728,7 @@ function TempoApp() {
           ...prev.profiles[activeProfile.id],
           logs: {
             ...prev.profiles[activeProfile.id].logs,
-            [picked]: updated,
+            [dateKey]: updated,
           },
         },
       },
@@ -738,11 +736,19 @@ function TempoApp() {
 
     if (user) {
       setSyncStatus('Saving…');
-      saveCloudDayLog(user.uid, activeProfile, picked, updated)
+      saveCloudDayLog(user.uid, activeProfile, dateKey, updated)
         .then(() => setSyncStatus('Synced to cloud'))
         .catch(() => setSyncStatus('Saved locally · retry pending'));
     }
     if (toastMsg) showToast(toastMsg);
+  };
+
+  const updateDayLog = (updater: (prev: DayLog) => DayLog, toastMsg?: string) =>
+    updateDayLogAtDate(picked, updater, toastMsg);
+
+  const handleToggleYearHabit = (date: string, habit: string, checked: boolean) => {
+    if (!is2027Date(date) || date > todayKey() || !activeProfile.habits.includes(habit)) return;
+    updateDayLogAtDate(date, prev => ({...prev, habits: {...prev.habits, [habit]: checked}}), 'Habit saved');
   };
 
   const handleSaveSet = (reps: number, openNext = false) => {
@@ -886,7 +892,7 @@ function TempoApp() {
   };
 
   const handleExportJson = () => {
-    const json = JSON.stringify(exportProfileBackup(activeProfile), null, 2);
+    const json = JSON.stringify(exportYearProfile(activeProfile, profilePlannerDays, profileYearGoals));
     downloadFile(json, `tempo-profile-${todayKey()}.json`, 'application/json');
     showToast('JSON backup downloaded');
   };
@@ -910,7 +916,9 @@ function TempoApp() {
     try {
       if (file.size > 5_000_000) throw new Error('Choose a JSON backup under 5 MB.');
       const parsed = JSON.parse(await file.text());
-      setPendingImport(importBackupPayload(parsed));
+      const validated = readYearProfile(parsed);
+      setPendingYearImport(validated.planner);
+      setPendingImport(validated.profile);
     } catch (err) {
       setImportError(
         err instanceof SyntaxError ? 'This is not a valid JSON file.' : (err as Error).message
@@ -972,7 +980,10 @@ function TempoApp() {
   const handleConfirmImport = async () => {
     if (!pendingImport) return;
     const imported = pendingImport;
+    const importedPlanner = pendingYearImport;
     setPendingImport(null);
+    setPendingYearImport(null);
+    if (importedPlanner) setPlanner(prev => ({...prev, daysByProfile:{...prev.daysByProfile,[imported.id]:importedPlanner.days}, goalsByProfile:{...prev.goalsByProfile,[imported.id]:importedPlanner.goals}}));
     setStore((prev) => ({
       ...prev,
       active: imported.id,
@@ -981,10 +992,15 @@ function TempoApp() {
     const nextDay = activePlanDay(imported);
     setPicked(nextDay);
     setMonthKey(`${nextDay.slice(0, 7)}-01`);
-    setView('Today');
+    setScheduleSubTab('year');
+    setView('90-day plan');
     if (user) {
       try {
         await uploadProfileBundleToCloud(user.uid, imported);
+        if (importedPlanner) {
+          for (const d of Object.values(importedPlanner.days)) await saveCloudPlannerDay(user.uid, imported.id, d);
+          for (const g of importedPlanner.goals) await saveCloudYearGoal(user.uid, imported.id, g);
+        }
         await saveUserPreferences(user.uid, { activeProfileId: imported.id });
       } catch {
         // Offline safe
@@ -1137,17 +1153,17 @@ function TempoApp() {
           tabIndex={-1}
           className="flex-1 w-full max-w-[1400px] mx-auto px-4 md:px-8 pt-5 pb-[88px] md:pb-12 outline-none"
         >
-          {!storageOk && (
+          {(!storageOk || storageMsg) && (
             <div className="mb-4 rounded-xl border border-[var(--warn)]/40 bg-[var(--warn-bg)] px-4 py-3 text-[13px] text-[var(--warn)]">
               {storageMsg}
             </div>
           )}
 
-          {authReady && !user && view === 'Today' && (
+          {CLOUD_SYNC_ENABLED && authReady && !user && view === 'Today' && (
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--line)] bg-[var(--card)] px-4 py-3 shadow-[var(--shadow)]">
               <div className="min-w-0">
                 <p className="text-[13px] font-semibold text-[var(--ink)] leading-snug">
-                  New Year 2027 · Cloud sync ready
+                  Optional Google account sync (preview)
                 </p>
                 <p className="text-[12px] text-[var(--sub)] leading-snug mt-0.5">
                   Sign in with Google to save workouts, GPS routes, meals & goals privately across devices.
@@ -1248,6 +1264,7 @@ function TempoApp() {
                   yearGoals={profileYearGoals}
                   onUpdatePlannerDay={updatePlannerDay}
                   onSaveGoal={handleSaveYearGoal}
+                  onToggleYearHabit={handleToggleYearHabit}
                   onDeleteGoal={handleDeleteYearGoal}
                   onDownloadIcs={(content, filename) =>
                     downloadFile(content, filename, 'text/calendar;charset=utf-8')
@@ -1318,6 +1335,7 @@ function TempoApp() {
                 <ProfileView
                   profile={activeProfile}
                   user={user}
+                  cloudEnabled={CLOUD_SYNC_ENABLED}
                   authLoading={authLoading}
                   authError={authError}
                   syncStatus={syncStatus}
@@ -1364,7 +1382,7 @@ function TempoApp() {
           </div>
 
           <p className="mt-10 text-center text-[11.5px] text-[var(--sub)]">
-            Tempo · 2027 life, focus & fitness scheduler · {user ? 'Synced with Google' : 'Offline on this device'}
+            Tempo · 2027 life, focus & fitness scheduler · {user ? 'Synced with Google' : 'Saved on this device'}
           </p>
         </main>
       </div>
@@ -1475,7 +1493,7 @@ function TempoApp() {
         <ImportPreviewModal
           pending={pendingImport}
           onConfirm={handleConfirmImport}
-          onClose={() => setPendingImport(null)}
+          onClose={() => {setPendingImport(null);setPendingYearImport(null);}}
         />
       )}
 
