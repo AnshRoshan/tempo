@@ -139,18 +139,6 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
 
   return (
     <div>
-      <div className="tempo-view-intro mb-5">
-        <p className="font-mono-num text-[11px] font-semibold tracking-[0.06em] text-[var(--sub)]">
-          Your workspace
-        </p>
-        <h1 className="text-[30px] sm:text-[38px] font-extrabold leading-[1.08] mt-1.5">
-          Account & settings
-        </h1>
-        <p className="text-[14px] text-[var(--sub)] mt-1">
-          Manage your dashboard, daily habits, local backups and optional cloud settings.
-        </p>
-      </div>
-
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {/* Account & Google Sign-In */}
         <section className="tempo-panel rounded-2xl border border-[var(--line)] bg-[var(--card)] p-5 shadow-[var(--shadow)] space-y-4">

@@ -42,12 +42,6 @@ const WALKING_PHASES = [
   'Keep the routine sustainable. Compare comfort, not speed.',
 ];
 
-const SCHEDULE_TABS: Array<{ id: ScheduleSubTab; label: string; mobileLabel: string; Icon: React.FC<{ className?: string }> }> = [
-  { id: 'day', label: 'Day Focus', mobileLabel: 'Day Focus', Icon: Clock },
-  { id: 'year', label: '2027 Calendar', mobileLabel: 'Year', Icon: CalendarDays },
-  { id: 'fitness', label: '90-Day Fitness', mobileLabel: 'Fitness', Icon: Dumbbell },
-];
-
 export const PlanView: React.FC<PlanViewProps> = ({
   profile,
   picked,
@@ -75,119 +69,7 @@ export const PlanView: React.FC<PlanViewProps> = ({
   const upcomingCount = Math.min(7, Math.max(0, 90 - dayPlan.dayIndex + 1));
 
   return (
-    <div className="space-y-5">
-      <div className={subTab==='year' ? 'sr-only' : 'flex flex-wrap items-end justify-between gap-4'}>
-        <div>
-          <p className="font-mono-num text-[11px] font-semibold tracking-[0.06em] text-[var(--sub)]">
-            {subTab === 'fitness'
-              ? `Fitness program · Day ${dayPlan.dayIndex} of 90`
-              : 'Healthy 2027 · Work, Focus & Fitness'}
-          </p>
-          <h1 className="text-[30px] sm:text-[38px] font-extrabold leading-[1.08] mt-1.5">
-            2027 planner
-          </h1>
-          <p className="text-[14px] text-[var(--sub)] mt-1">
-            Organize your whole day, focus deeply, and plan all 12 months alongside your health.
-          </p>
-        </div>
-
-        {/* Date stepper matches active tab */}
-        {subTab === 'day' && (
-          <div className="flex items-center gap-1.5 shrink-0">
-            <button
-              type="button"
-              onClick={() => onChangePlannerDate(addDays(plannerDate, -1))}
-              aria-label="Previous day"
-              className="w-10 h-10 rounded-xl border border-[var(--line)] bg-[var(--card)] grid place-items-center hover:bg-[var(--tint)]"
-            >
-              <ChevronLeft className="w-4 h-4" />
-            </button>
-            <label className="flex items-center border border-[var(--line)] bg-[var(--card)] px-3 min-h-[40px] rounded-xl cursor-pointer">
-              <input
-                type="date"
-                aria-label="Selected schedule date"
-                min="2026-12-01"
-                max="2028-12-31"
-                value={plannerDate}
-                onChange={(e) => e.target.value && onChangePlannerDate(e.target.value)}
-                className="bg-transparent text-[13px] font-medium tabular-nums outline-none w-[128px]"
-              />
-            </label>
-            <button
-              type="button"
-              onClick={() => onChangePlannerDate(addDays(plannerDate, 1))}
-              aria-label="Next day"
-              className="w-10 h-10 rounded-xl border border-[var(--line)] bg-[var(--card)] grid place-items-center hover:bg-[var(--tint)]"
-            >
-              <ChevronRight className="w-4 h-4" />
-            </button>
-          </div>
-        )}
-
-        {subTab === 'fitness' && (
-          <div className="flex items-center gap-1.5 shrink-0">
-            <button
-              type="button"
-              disabled={picked <= profile.start}
-              onClick={() => onSelectDay(addDays(picked, -1))}
-              aria-label="Previous plan day"
-              className="w-10 h-10 rounded-xl border border-[var(--line)] bg-[var(--card)] grid place-items-center hover:bg-[var(--tint)] disabled:opacity-40"
-            >
-              <ChevronLeft className="w-4 h-4" />
-            </button>
-            <label className="flex items-center border border-[var(--line)] bg-[var(--card)] px-3 min-h-[40px] rounded-xl cursor-pointer">
-              <input
-                type="date"
-                aria-label="Selected plan day"
-                min={profile.start}
-                max={planEnd}
-                value={picked}
-                onChange={(e) => e.target.value && onSelectDay(e.target.value)}
-                className="bg-transparent text-[13px] font-medium tabular-nums outline-none w-[128px]"
-              />
-            </label>
-            <button
-              type="button"
-              disabled={picked >= planEnd}
-              onClick={() => onSelectDay(addDays(picked, 1))}
-              aria-label="Next plan day"
-              className="w-10 h-10 rounded-xl border border-[var(--line)] bg-[var(--card)] grid place-items-center hover:bg-[var(--tint)] disabled:opacity-40"
-            >
-              <ChevronRight className="w-4 h-4" />
-            </button>
-          </div>
-        )}
-      </div>
-
-      {/* Segmented sub-tabs matching TrackView */}
-      <div
-        role="tablist"
-        aria-label="Schedule sections"
-        className="tempo-section-tabs grid grid-cols-3 gap-1.5 sm:gap-2 rounded-2xl border border-[var(--line)] bg-[var(--card)] p-1.5 min-w-0"
-      >
-        {SCHEDULE_TABS.map(({ id, label, mobileLabel, Icon }) => {
-          const active = subTab === id;
-          return (
-            <button
-              key={id}
-              role="tab"
-              type="button"
-              aria-selected={active}
-              onClick={() => onChangeSubTab(id)}
-              className={`flex items-center justify-center gap-1.5 sm:gap-2 min-w-0 min-h-[42px] px-1.5 sm:px-3 rounded-xl text-[12px] sm:text-[13px] font-semibold transition whitespace-nowrap overflow-hidden ${
-                active
-                  ? 'bg-[var(--blue)] text-[var(--accent-ink)]'
-                  : 'text-[var(--sub)] hover:bg-[var(--tint)] hover:text-[var(--ink)]'
-              }`}
-            >
-              <Icon className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
-              <span className="sm:hidden truncate">{mobileLabel}</span>
-              <span className="hidden sm:inline truncate">{label}</span>
-            </button>
-          );
-        })}
-      </div>
-
+    <div className="space-y-4">
       {subTab === 'day' && (
         <DayFocusPanel
           profile={profile}

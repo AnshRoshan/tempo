@@ -88,21 +88,9 @@ export const GuideView: React.FC<{ profile: TrainingProfile }> = ({ profile }) =
   };
 
   return (
-    <div className="space-y-5">
-      <div className="tempo-view-intro">
-        <p className="font-mono-num text-[11px] font-semibold tracking-[0.06em] text-[var(--sub)]">
-          Library · Searchable & offline-ready
-        </p>
-        <h1 className="text-[30px] sm:text-[38px] font-extrabold leading-[1.08] mt-1.5">
-          Field guide
-        </h1>
-        <p className="text-[14px] text-[var(--sub)] mt-1">
-          Search movements, focus rituals, recovery habits and nutrition fundamentals.
-        </p>
-      </div>
-
+    <div className="space-y-4">
       {/* Search & Segmented Category Bar */}
-      <section className="tempo-panel rounded-2xl border border-[var(--line)] bg-[var(--card)] p-4 sm:p-5 space-y-4">
+      <section className="tempo-panel rounded-2xl border border-[var(--line)] bg-[var(--card)] p-3 sm:p-4 space-y-3">
         <div className="flex flex-col sm:flex-row sm:items-center gap-3">
           <label className="relative flex-1 min-w-0">
             <Search className="w-4 h-4 text-[var(--sub)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
