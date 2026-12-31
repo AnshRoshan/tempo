@@ -7,9 +7,9 @@ const contexts = [];
 async function context(name, authenticated) {
  const app = initializeApp({apiKey:'demo-not-a-real-key',projectId:'demo-tempo',authDomain:'localhost'}, name);
  const auth = getAuth(app);
- connectAuthEmulator(auth,'http://127.0.0.1:28999',{disableWarnings:true});
+ connectAuthEmulator(auth,'http://127.0.0.1:38999',{disableWarnings:true});
  const db=getFirestore(app);
- connectFirestoreEmulator(db,'127.0.0.1',28080);
+ connectFirestoreEmulator(db,'127.0.0.1',38080);
  contexts.push({app,db});
  let uid;
  if(authenticated) {

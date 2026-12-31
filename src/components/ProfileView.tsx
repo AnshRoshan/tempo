@@ -17,7 +17,7 @@ import {
 import { hashPin } from '../lib/fitnessTools';
 import { formatDate, MAX_CUSTOM_EXERCISES } from '../lib/tempoLogic';
 import type { BackupSnapshot } from '../lib/backupStore';
-import type { CustomExercise, ThemeMode, TrainingProfile, UnitSystem, UserAccountInfo } from '../lib/tempoTypes';
+import type { CustomExercise, TrainingProfile, UnitSystem, UserAccountInfo } from '../lib/tempoTypes';
 import { PWAInstallButton } from './PWAInstallButton';
 import { GoogleGMark } from './GoogleGMark';
 
@@ -29,7 +29,6 @@ interface ProfileViewProps {
   authError: string;
   syncStatus: string;
   hasLocalToUpload: boolean;
-  theme: ThemeMode;
   units: UnitSystem;
   stepGoal: number;
   waterGoalMl: number;
@@ -47,7 +46,6 @@ interface ProfileViewProps {
   onExportCsv: () => void;
   onImportJson: () => void;
   onExportIcs: () => void;
-  onToggleTheme: () => void;
   onUpdateGoals: (goals: { units: UnitSystem; stepGoal: number; waterGoalMl: number; calorieGoal: number; proteinGoal: number }) => void;
   onSetPin: (hash: string, salt: string) => void;
   onAddExercise: () => void;
@@ -81,7 +79,6 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   authError,
   syncStatus,
   hasLocalToUpload,
-  theme,
   units,
   stepGoal,
   waterGoalMl,
@@ -99,7 +96,6 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
   onExportCsv,
   onImportJson,
   onExportIcs,
-  onToggleTheme,
   onUpdateGoals,
   onSetPin,
   onAddExercise,
@@ -145,10 +141,10 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
     <div>
       <div className="tempo-view-intro mb-5">
         <p className="font-mono-num text-[11px] font-semibold tracking-[0.06em] text-[var(--sub)]">
-          Workspace · {user ? 'Google account' : 'On this device'}
+          Your workspace
         </p>
         <h1 className="text-[30px] sm:text-[38px] font-extrabold leading-[1.08] mt-1.5">
-          Profile & settings
+          Account & settings
         </h1>
         <p className="text-[14px] text-[var(--sub)] mt-1">
           Manage your dashboard, daily habits, local backups and optional cloud settings.
@@ -161,10 +157,10 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           <div className="flex items-start justify-between gap-2">
             <div>
               <p className="font-mono-num text-[11px] font-semibold tracking-[0.06em] text-[var(--sub)]">
-                {cloudEnabled ? 'Firebase sync' : 'Local workspace'} · {syncStatus}
+                {user ? syncStatus : 'Saved on this device'}
               </p>
               <h2 className="text-[22px] font-bold mt-1">
-                {user ? 'Signed in with Google' : cloudEnabled ? 'Connect Google account' : 'Your data, your device'}
+                {user ? 'Signed in with Google' : cloudEnabled ? 'Guest workspace' : 'Your data, your device'}
               </h2>
             </div>
             <ShieldCheck className={`w-5 h-5 shrink-0 ${user ? 'text-[var(--blue)]' : 'text-[var(--sub)]'}`} />
@@ -231,7 +227,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           ) : (
             <div className="space-y-3">
               <p className="text-[13.5px] text-[var(--sub)] leading-relaxed">
-                Sign in to sync calendar, goals, workouts and wellness records through Firebase. Your guest journal is never uploaded automatically.
+                Sign in to sync your calendar, goals, workouts and wellness records across devices. Guest data stays here unless you explicitly upload it.
               </p>
               <button
                 type="button"
@@ -479,13 +475,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
               <CalendarPlus className="w-4 h-4" />
               Add reminders (.ics)
             </button>
-            <button
-              type="button"
-              onClick={onToggleTheme}
-              className="inline-flex items-center gap-2 min-h-[40px] px-3.5 rounded-xl border border-[var(--line)] text-[13px] font-semibold hover:bg-[var(--tint)] transition"
-            >
-              Theme: {theme === 'light' ? 'Light' : 'Dark'}
-            </button>
+
           </div>
         </section>
 
