@@ -10,7 +10,8 @@ permissions:
   actions: read
 jobs:
   apk:
-    if: ${{ github.event_name != 'push' || !startsWith(github.event.head_commit.message, 'ci(android): smoke existing ') }}
+    if: >-
+      ${{ github.event_name != 'push' || !startsWith(github.event.head_commit.message, 'ci(android): smoke existing ') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -58,7 +59,8 @@ jobs:
           if-no-files-found: error
   emulator:
     needs: apk
-    if: ${{ always() && (needs.apk.result == 'success' || startsWith(github.event.head_commit.message, 'ci(android): smoke existing ')) }}
+    if: >-
+      ${{ always() && (needs.apk.result == 'success' || startsWith(github.event.head_commit.message, 'ci(android): smoke existing ')) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 18
     steps:
