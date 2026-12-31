@@ -1,5 +1,6 @@
 package app.tempo.journal.data
 
+import kotlinx.serialization.Serializable
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 import java.util.UUID
@@ -12,7 +13,7 @@ enum class TempoTab(val label: String) {
     Plan("Plan"),
     Progress("Progress"),
     Guide("Guide"),
-    Profile("Profile")
+    Profile("Account")
 }
 
 data class CoreExercise(
@@ -22,6 +23,7 @@ data class CoreExercise(
     val perSide: Boolean = false
 )
 
+@Serializable
 data class CustomExercise(
     val id: String = newId("ex"),
     val name: String,
@@ -31,6 +33,7 @@ data class CustomExercise(
     val perSide: Boolean = false
 )
 
+@Serializable
 data class DayLog(
     val dateKey: String,
     val sets: Map<String, List<Int>> = emptyMap(),
@@ -59,6 +62,7 @@ data class DayLog(
             habits.values.any { it }
 }
 
+@Serializable
 data class TrainingProfile(
     val id: String = newId("p"),
     val name: String = "My 90-day plan",

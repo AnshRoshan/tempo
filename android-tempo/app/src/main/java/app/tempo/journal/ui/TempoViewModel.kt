@@ -1,7 +1,16 @@
 package app.tempo.journal.ui
 
 import app.tempo.journal.BuildConfig
-import androidx.lifecycle.ViewModel
+import android.app.Application
+import androidx.lifecycle.AndroidViewModel
+import java.io.File
+import app.tempo.journal.data.AnnualDay
+import app.tempo.journal.data.AnnualGoal
+import app.tempo.journal.data.AnnualJournal
+import app.tempo.journal.data.AnnualTask
+import app.tempo.journal.data.LocalWorkspace
+import app.tempo.journal.data.LocalWorkspaceStore
+import app.tempo.journal.data.clampTo2027
 import androidx.lifecycle.viewModelScope
 import app.tempo.journal.data.CustomExercise
 import app.tempo.journal.data.DayLog
@@ -30,6 +39,9 @@ data class TempoUiState(
     val profiles: List<TrainingProfile> = listOf(TrainingProfile(id = "home")),
     val activeProfileId: String = "home",
     val pickedDate: LocalDate = LocalDate.now(),
+    val annual: Map<String, AnnualJournal> = emptyMap(),
+    val annualDate: LocalDate = clampTo2027(LocalDate.now()),
+    val storageWarning: String? = null,
     val message: String? = null
 ) {
     val activeProfile: TrainingProfile
@@ -39,10 +51,47 @@ data class TempoUiState(
         get() = activeProfile.logs[pickedDate.toString()] ?: DayLog(dateKey = pickedDate.toString())
 }
 
-class TempoViewModel : ViewModel() {
+class TempoViewModel(application: Application) : AndroidViewModel(application) {
     private val repo by lazy { TempoRepository() }
 
-    private val _state = MutableStateFlow(TempoUiState(user = if (BuildConfig.CLOUD_ENABLED) repo.currentUserInfo() else null))
+    private val localStore = LocalWorkspaceStore(File(application.filesDir, "tempo-workspace-v1.json"))
+    private var localWritable = true
+    private fun initialState(): TempoUiState {
+        val base = TempoUiState(user = if (BuildConfig.CLOUD_ENABLED) repo.currentUserInfo() else null)
+        if (BuildConfig.CLOUD_ENABLED) return base
+        return try {
+            val saved = localStore.read() ?: return base
+            val appearance = TempoAppearance.valueOf(saved.appearance)
+            val active = saved.profiles.first { it.id == saved.activeProfileId }
+            base.copy(profiles = saved.profiles, activeProfileId = saved.activeProfileId, annual = saved.annual,
+                theme = appearance, darkTheme = appearance != TempoAppearance.Light, pickedDate = activePlanDay(active))
+        } catch (_: Exception) {
+            localWritable = false
+            base.copy(storageWarning = "Existing local data could not be opened. It has been left untouched; changes are session-only.")
+        }
+    }
+    private val _state = MutableStateFlow(initialState())
+
+    /** Local writes happen before success messages are shown; AtomicFile preserves the old data on failure. */
+    private fun persistLocal() {
+        if (BuildConfig.CLOUD_ENABLED) return
+        if (!localWritable) {
+            _state.update { it.copy(message = "Session only; existing local data protected") }
+            return
+        }
+        val current = _state.value
+        try {
+            localStore.write(LocalWorkspace(
+                profiles = current.profiles,
+                activeProfileId = current.activeProfileId,
+                appearance = current.theme.name,
+                annual = current.annual
+            ))
+            if (current.storageWarning != null) _state.update { it.copy(storageWarning = null) }
+        } catch (_: Exception) {
+            _state.update { it.copy(storageWarning = "Could not save new edits to this device. Previous saved data is retained.", message = "Not saved to device") }
+        }
+    }
     val state: StateFlow<TempoUiState> = _state.asStateFlow()
 
     init {
@@ -65,6 +114,7 @@ class TempoViewModel : ViewModel() {
     fun setAppearance(theme: TempoAppearance) {
         val nextDark = theme != TempoAppearance.Light
         _state.update { it.copy(darkTheme = nextDark, theme = theme) }
+        persistLocal()
         val uid = _state.value.user?.uid ?: return
         viewModelScope.launch { runCatching { repo.savePreferences(uid, darkTheme = nextDark) } }
     }
@@ -144,6 +194,7 @@ class TempoViewModel : ViewModel() {
                 tab = TempoTab.Today
             )
         }
+        persistLocal()
         val uid = _state.value.user?.uid ?: return
         viewModelScope.launch { runCatching { repo.savePreferences(uid, activeProfileId = profileId) } }
     }
@@ -160,6 +211,7 @@ class TempoViewModel : ViewModel() {
                 message = if (isCreate) "Dashboard created" else "Profile saved"
             )
         }
+        persistLocal()
         val uid = _state.value.user?.uid ?: return
         viewModelScope.launch {
             runCatching {
@@ -220,6 +272,7 @@ class TempoViewModel : ViewModel() {
                 message = if (isCreate) "Exercise added" else "Exercise updated"
             )
         }
+        persistLocal()
         val uid = _state.value.user?.uid ?: return
         viewModelScope.launch { runCatching { repo.saveExercise(uid, prof.id, exercise, isCreate) } }
     }
@@ -234,6 +287,7 @@ class TempoViewModel : ViewModel() {
                 message = "Exercise removed"
             )
         }
+        persistLocal()
         val uid = _state.value.user?.uid ?: return
         viewModelScope.launch { runCatching { repo.deleteExercise(uid, prof.id, exId) } }
     }
@@ -250,6 +304,7 @@ class TempoViewModel : ViewModel() {
                 message = toast
             )
         }
+        persistLocal()
         val uid = s.user?.uid ?: return
         viewModelScope.launch {
             runCatching { repo.saveDayLog(uid, prof.id, updated) }
@@ -257,4 +312,81 @@ class TempoViewModel : ViewModel() {
                 .onFailure { _state.update { it.copy(syncStatus = "Saved offline") } }
         }
     }
+    fun selectAnnualDay(date: LocalDate) = _state.update { it.copy(annualDate = clampTo2027(date)) }
+
+    private fun updateAnnual(transform: (AnnualJournal) -> AnnualJournal) {
+        if (BuildConfig.CLOUD_ENABLED) return
+        _state.update { state ->
+            val id = state.activeProfileId
+            state.copy(annual = state.annual + (id to transform(state.annual[id] ?: AnnualJournal())))
+        }
+        persistLocal()
+    }
+
+    fun addAnnualTask(title: String) {
+        val clean = title.trim().take(120)
+        if (clean.isBlank()) return
+        val date = _state.value.annualDate.toString()
+        updateAnnual { journal ->
+            val day = journal.days[date] ?: AnnualDay()
+            if (day.tasks.size >= 24) journal else journal.copy(days = journal.days + (date to day.copy(tasks = day.tasks + AnnualTask(title = clean))))
+        }
+    }
+
+    fun toggleAnnualTask(taskId: String, done: Boolean) {
+        val date = _state.value.annualDate
+        if (date.isAfter(LocalDate.now()) && done) return
+        val key = date.toString()
+        updateAnnual { journal ->
+            val day = journal.days[key] ?: return@updateAnnual journal
+            journal.copy(days = journal.days + (key to day.copy(tasks = day.tasks.map { if (it.id == taskId) it.copy(done = done) else it })))
+        }
+    }
+
+    fun saveAnnualNote(note: String) {
+        val key = _state.value.annualDate.toString()
+        updateAnnual { journal ->
+            val day = journal.days[key] ?: AnnualDay()
+            journal.copy(days = journal.days + (key to day.copy(note = note.take(1000))))
+        }
+    }
+
+    fun addAnnualGoal(title: String) {
+        val clean = title.trim().take(120)
+        if (clean.isBlank()) return
+        val date = _state.value.annualDate.toString()
+        updateAnnual { journal -> if (journal.goals.size >= 60) journal else journal.copy(goals = journal.goals + AnnualGoal(title = clean, due = date)) }
+    }
+
+    fun toggleAnnualGoal(id: String, done: Boolean) {
+        updateAnnual { journal -> journal.copy(goals = journal.goals.map { if (it.id == id) it.copy(done = done) else it }) }
+    }
+
+    fun deleteAnnualGoal(id: String) {
+        updateAnnual { journal -> journal.copy(goals = journal.goals.filterNot { it.id == id }) }
+    }
+
+    fun deleteAnnualTask(id: String) {
+        val key = _state.value.annualDate.toString()
+        updateAnnual { journal ->
+            val day = journal.days[key] ?: return@updateAnnual journal
+            journal.copy(days = journal.days + (key to day.copy(tasks = day.tasks.filterNot { it.id == id })))
+        }
+    }
+
+    fun toggleAnnualHabit(habit: String, checked: Boolean) {
+        if (BuildConfig.CLOUD_ENABLED) return
+        val date = _state.value.annualDate
+        if (date.isAfter(LocalDate.now()) && checked) return
+        val key = date.toString()
+        _state.update { state ->
+            val profile = state.activeProfile
+            if (habit !in profile.habits) return@update state
+            val log = profile.logs[key] ?: DayLog(dateKey = key)
+            val changed = log.copy(habits = log.habits + (habit to checked))
+            state.copy(profiles = state.profiles.map { if (it.id == profile.id) it.copy(logs = it.logs + (key to changed)) else it })
+        }
+        persistLocal()
+    }
+
 }

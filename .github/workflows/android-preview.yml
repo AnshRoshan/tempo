@@ -22,7 +22,7 @@ jobs:
           gradle-version: '8.9'
       - name: Compile debug preview without credentials
         working-directory: android-tempo
-        run: gradle --no-daemon :app:assembleDebug
+        run: gradle --no-daemon :app:testDebugUnitTest :app:assembleDebug :app:assembleDebugAndroidTest
       - name: Verify isolated APK
         shell: bash
         run: |
@@ -43,3 +43,49 @@ jobs:
           path: artifact/
           retention-days: 14
           if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tempo-android-smoke-test
+          path: android-tempo/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+          retention-days: 7
+          if-no-files-found: error
+  emulator:
+    needs: apk
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: tempo-android-offline-preview
+          path: apk
+      - uses: actions/download-artifact@v4
+        with:
+          name: tempo-android-smoke-test
+          path: test
+      - name: Run offline Android UI smoke test
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -e /dev/kvm
+          sudo chmod 666 /dev/kvm
+          sdkmanager "system-images;android-35;google_apis;x86_64"
+          echo no | avdmanager create avd --force --name tempo_ci --package "system-images;android-35;google_apis;x86_64" --device pixel_6
+          emulator -avd tempo_ci -no-window -noaudio -no-boot-anim -gpu swiftshader_indirect -no-snapshot > emulator.log 2>&1 &
+          emulator_pid=$!
+          trap 'kill "$emulator_pid" 2>/dev/null || true' EXIT
+          timeout 240 adb wait-for-device
+          timeout 240 bash -c 'until [ "$(adb shell getprop sys.boot_completed | tr -d "\\r")" = 1 ]; do sleep 4; done'
+          adb shell input keyevent 82 || true
+          adb install apk/tempo-offline-preview.apk
+          adb install test/app-debug-androidTest.apk
+          adb shell am instrument -w -r app.tempo.journal.preview.test/androidx.test.runner.AndroidJUnitRunner | tee instrumentation.log
+          grep -F 'OK (1 test)' instrumentation.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tempo-android-emulator-logs
+          path: |
+            emulator.log
+            instrumentation.log
+          retention-days: 7
+          if-no-files-found: ignore

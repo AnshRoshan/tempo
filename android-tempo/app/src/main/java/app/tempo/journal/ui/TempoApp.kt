@@ -15,6 +15,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -53,6 +54,7 @@ fun TempoApp(
     val scope = rememberCoroutineScope()
     val snackbar = remember { SnackbarHostState() }
 
+    var showTrainingPlan by rememberSaveable { mutableStateOf(false) }
     var setTarget by remember { mutableStateOf<Triple<String, Int, String>?>(null) }
     var editingExercise by remember { mutableStateOf<Pair<CustomExercise?, Boolean>?>(null) }
     var editingProfile by remember { mutableStateOf<Pair<TrainingProfile, Boolean>?>(null) }
@@ -137,7 +139,13 @@ fun TempoApp(
             }
         }
     ) { padding ->
-        Box(modifier = Modifier.fillMaxSize().padding(padding)) {
+        Column(modifier = Modifier.fillMaxSize().padding(padding)) {
+            state.storageWarning?.let { warning ->
+                Surface(color = MaterialTheme.colorScheme.errorContainer, modifier = Modifier.fillMaxWidth()) {
+                    Text(warning, modifier = Modifier.padding(12.dp), color = MaterialTheme.colorScheme.onErrorContainer)
+                }
+            }
+            Box(modifier = Modifier.weight(1f)) {
             when (state.tab) {
                 TempoTab.Today -> TodayScreen(
                     state = state,
@@ -148,14 +156,25 @@ fun TempoApp(
                     onSaveCheckin = vm::saveCheckin,
                     onAddExercise = { editingExercise = null to true }
                 )
-                TempoTab.Plan -> PlanScreen(
-                    state = state,
-                    onOpenDay = { date ->
-                        vm.selectDay(date)
-                        vm.selectTab(TempoTab.Today)
-                    },
-                    onEditPlan = { editingProfile = state.activeProfile to false }
-                )
+                TempoTab.Plan -> Column(Modifier.fillMaxSize()) {
+                    if (!BuildConfig.CLOUD_ENABLED) {
+                        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            FilterChip(modifier = Modifier.weight(1f), selected = !showTrainingPlan, onClick = { showTrainingPlan = false }, label = { Text("2027 calendar") })
+                            FilterChip(modifier = Modifier.weight(1f), selected = showTrainingPlan, onClick = { showTrainingPlan = true }, label = { Text("90-day training") })
+                        }
+                    }
+                    Box(Modifier.weight(1f)) {
+                        if (!BuildConfig.CLOUD_ENABLED && !showTrainingPlan) AnnualPlanScreen(state, vm)
+                        else PlanScreen(
+                            state = state,
+                            onOpenDay = { date ->
+                                vm.selectDay(date)
+                                vm.selectTab(TempoTab.Today)
+                            },
+                            onEditPlan = { editingProfile = state.activeProfile to false }
+                        )
+                    }
+                }
                 TempoTab.Progress -> ProgressScreen(
                     state = state,
                     onOpenDay = { date ->
@@ -180,6 +199,7 @@ fun TempoApp(
                     onEditExercise = { ex -> editingExercise = ex to false },
                     onDeleteExercise = vm::deleteCustomExercise
                 )
+            }
             }
         }
     }
@@ -673,7 +693,7 @@ private fun ProfileScreen(
         item {
             SectionCard(eyebrow = "Account · ${state.syncStatus}", title = if (!BuildConfig.CLOUD_ENABLED) "Offline preview" else if (state.user != null) "Signed in with Google" else "Cloud sync") {
                 if (!BuildConfig.CLOUD_ENABLED) {
-                    Text("Test build. No account, no Firebase connection, no health data access. Session edits reset when the app closes; use sample data only.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("Test build. No account, no Firebase connection, no health data access. Journal and calendar save locally on this device. No cross-device sync or backup; use sample data only.", color = MaterialTheme.colorScheme.onSurfaceVariant)
                 } else if (state.user != null) {
                     Text(state.user.displayName.ifBlank { "Tempo user" }, fontWeight = FontWeight.Bold)
                     Text(state.user.email, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
