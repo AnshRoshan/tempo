@@ -7,8 +7,10 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+  actions: read
 jobs:
   apk:
+    if: ${{ github.event_name != 'push' || !startsWith(github.event.head_commit.message, 'ci(android): smoke existing ') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -56,32 +58,61 @@ jobs:
           if-no-files-found: error
   emulator:
     needs: apk
+    if: ${{ always() && (needs.apk.result == 'success' || startsWith(github.event.head_commit.message, 'ci(android): smoke existing ')) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 18
     steps:
+      - name: Select exact artifact run
+        id: source
+        env:
+          SUBJECT: ${{ github.event.head_commit.message }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          run_id="$GITHUB_RUN_ID"
+          if [[ "$SUBJECT" == 'ci(android): smoke existing '* ]]; then
+            run_id="${SUBJECT#ci(android): smoke existing }"
+            [[ "$run_id" =~ ^[0-9]+$ ]]
+          fi
+          echo "run_id=$run_id" >> "$GITHUB_OUTPUT"
       - uses: actions/download-artifact@v4
         with:
           name: tempo-android-offline-preview
           path: apk
+          github-token: ${{ github.token }}
+          run-id: ${{ steps.source.outputs.run_id }}
       - uses: actions/download-artifact@v4
         with:
           name: tempo-android-smoke-test
           path: test
+          github-token: ${{ github.token }}
+          run-id: ${{ steps.source.outputs.run_id }}
       - name: Run offline Android UI smoke test
         shell: bash
         run: |
           set -euo pipefail
+          (cd apk && sha256sum -c SHA256SUMS.txt)
           test -e /dev/kvm
           sudo chmod 666 /dev/kvm
           sdkmanager_path="$(find "$ANDROID_HOME/cmdline-tools" -name sdkmanager -print -quit)"
           test -x "$sdkmanager_path"
           export PATH="$(dirname "$sdkmanager_path"):$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
+          export ANDROID_USER_HOME="$RUNNER_TEMP/tempo-android-user"
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/tempo-avd"
+          mkdir -p "$ANDROID_USER_HOME" "$ANDROID_AVD_HOME"
           sdkmanager "system-images;android-35;google_apis;x86_64"
-          echo no | avdmanager create avd --force --name tempo_ci --package "system-images;android-35;google_apis;x86_64" --device pixel_6
+          echo no | avdmanager create avd --force --name tempo_ci --package "system-images;android-35;google_apis;x86_64" --device pixel_6 --path "$ANDROID_AVD_HOME/tempo_ci.avd"
+          find "$ANDROID_USER_HOME" "$ANDROID_AVD_HOME" -maxdepth 2 -type f -name '*.ini' -print
+          emulator -list-avds | grep -Fx tempo_ci
           emulator -avd tempo_ci -no-window -noaudio -no-boot-anim -gpu swiftshader -no-snapshot > emulator.log 2>&1 &
           emulator_pid=$!
           trap 'kill "$emulator_pid" 2>/dev/null || true' EXIT
-          timeout 240 adb wait-for-device
+          for attempt in $(seq 1 60); do
+            kill -0 "$emulator_pid" || { cat emulator.log; exit 1; }
+            if adb get-state 2>/dev/null | grep -Fxq device; then break; fi
+            sleep 4
+          done
+          adb get-state | grep -Fx device
           timeout 240 bash -c 'until [ "$(adb shell getprop sys.boot_completed | tr -d "\\r")" = 1 ]; do sleep 4; done'
           adb shell input keyevent 82 || true
           adb install apk/tempo-offline-preview.apk
