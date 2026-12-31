@@ -31,7 +31,12 @@ jobs:
           test -s "$apk"
           tools="$ANDROID_HOME/build-tools/35.0.0"
           "$tools"/aapt dump badging "$apk" | grep "^package: name='app.tempo.journal.preview'"
-          ! "$tools"/aapt dump permissions "$apk" | grep -F 'android.permission.INTERNET'
+          permissions="$("$tools"/aapt dump permissions "$apk")"
+          printf '%s\n' "$permissions"
+          if grep -Fq 'android.permission.INTERNET' <<< "$permissions"; then
+            echo 'Offline APK unexpectedly has INTERNET permission' >&2
+            exit 1
+          fi
           "$tools"/apksigner verify --verbose "$apk"
           mkdir -p artifact
           cp "$apk" artifact/tempo-offline-preview.apk
@@ -68,9 +73,12 @@ jobs:
           set -euo pipefail
           test -e /dev/kvm
           sudo chmod 666 /dev/kvm
+          sdkmanager_path="$(find "$ANDROID_HOME/cmdline-tools" -name sdkmanager -print -quit)"
+          test -x "$sdkmanager_path"
+          export PATH="$(dirname "$sdkmanager_path"):$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
           sdkmanager "system-images;android-35;google_apis;x86_64"
           echo no | avdmanager create avd --force --name tempo_ci --package "system-images;android-35;google_apis;x86_64" --device pixel_6
-          emulator -avd tempo_ci -no-window -noaudio -no-boot-anim -gpu swiftshader_indirect -no-snapshot > emulator.log 2>&1 &
+          emulator -avd tempo_ci -no-window -noaudio -no-boot-anim -gpu swiftshader -no-snapshot > emulator.log 2>&1 &
           emulator_pid=$!
           trap 'kill "$emulator_pid" 2>/dev/null || true' EXIT
           timeout 240 adb wait-for-device

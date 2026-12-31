@@ -14,3 +14,10 @@ public/assets/aistudio/
 /test-results/
 /playwright-report/
 .vercel/
+
+# Native build inputs and signing material stay local
+/android-tempo/.gradle/
+/android-tempo/local.properties
+/android-tempo/app/google-services.json
+*.jks
+*.keystore

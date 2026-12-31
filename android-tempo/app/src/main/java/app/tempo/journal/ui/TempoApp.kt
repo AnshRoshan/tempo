@@ -4,6 +4,7 @@ import android.app.Activity
 import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -20,6 +21,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
@@ -91,15 +93,8 @@ fun TempoApp(
             TopAppBar(
                 title = {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Box(
-                            modifier = Modifier
-                                .size(30.dp)
-                                .clip(RoundedCornerShape(8.dp))
-                                .background(TempoLime),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text("T", fontWeight = FontWeight.ExtraBold, color = TempoLimeInk)
-                        }
+                        Image(painter = painterResource(R.mipmap.ic_launcher), contentDescription = null,
+                            modifier = Modifier.size(30.dp).clip(RoundedCornerShape(8.dp)))
                         Text(if (BuildConfig.CLOUD_ENABLED) "Tempo" else "Tempo Preview", fontWeight = FontWeight.ExtraBold)
                     }
                 },

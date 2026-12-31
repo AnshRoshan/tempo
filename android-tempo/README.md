@@ -1,33 +1,32 @@
 # Tempo native Android preview
-**This branch's default APK is offline-only**: isolated package app.tempo.journal.preview, no INTERNET permission, no Firebase initialization, and no Google login. It is a debug UI demonstration, not a production release. It adds a full 2027 month/date picker, locally saved habits, daily tasks and notes, resolutions with due dates, and the original 90-day training journal. Workspace data and appearance are saved using an atomic, versioned file in private app storage; no cloud backup or account sync exists. Native calendar parity remains limited to these functions (no web focus timer, schedule blocks, wellness metrics or Health Connect).
 
-Build with Java 17, Android SDK 35 and Gradle 8.9: gradle -p android-tempo :app:testDebugUnitTest :app:assembleDebug. GitHub Actions builds the same package and retains a downloadable APK artifact for 14 days. Install only on a test phone, not over any real app. CI-generated debug signing is ephemeral; do not use as an update channel. Use fictional data only.
+Tempo's deployed web app is the primary React/Vite PWA. For Android, Kotlin and Jetpack Compose can reuse the existing prototype and provide direct access to native capabilities such as Health Connect. Flutter would require a new UI implementation and is worth considering only if iOS becomes an equal priority.
 
-Cloud source remains present as a prototype. To build it separately requires explicit -PtempoNativeCloud=true, an Android Firebase configuration for the registered production package, signing SHA registration, real account-isolation tests and separate approval before connecting to production. This branch does not change the deployed web app.
+## What this test APK supports
 
-## Setup in Android Studio (5 minutes)
+- Separate debug package: app.tempo.journal.preview (does not overwrite a real application).
+- No INTERNET permission, Firebase initialization, account credentials, or health data access.
+- Full 2027 calendar: 365 days, month and date selection, daily habit tracking, tasks, notes and resolutions with due date.
+- Existing 90-day training journal, progress, guide and dashboard switcher.
+- Light, Graphite and AMOLED themes; a single appearance menu.
+- Private device storage via versioned AtomicFile writes. Existing data is retained if writes fail or the schema cannot be opened. No cloud sync, no cross-device backup and no guarantee across uninstall/reinstall. Use fictional data for preview testing.
 
-1. **Open the project**: Launch **Android Studio** (Koala / Ladybug or newer) and choose **Open** → select the `android-tempo` folder.
-2. **Add `google-services.json`**:
-   - Open [Firebase Console](https://console.firebase.google.com/) → project `infinite-palisade-b61wv`.
-   - Go to **Project settings** → **Your apps** → **Add app** → **Android**.
-   - Package name: `app.tempo.journal`
-   - Add your debug **SHA-1 fingerprint** (required for Google Sign-In):
-     ```bash
-     ./gradlew signingReport
-     ```
-     Copy the `SHA1` under `Variant: debug` and paste it into Firebase Console.
-   - Download `google-services.json` and place it in `android-tempo/app/google-services.json`.
-3. **Update Web Client ID for Google Sign-In**:
-   - In `android-tempo/app/src/main/res/values/strings.xml`, confirm `default_web_client_id` matches the OAuth 2.0 **Web client ID** from Firebase Console (Authentication → Sign-in method → Google → Web SDK configuration). It is pre-filled with this project's web client ID (`392845892455-0p0uh7d2um7i85v550qaukl0t2c1cbef.apps.googleusercontent.com`).
-4. **Sync & Run**:
-   - Click **Sync Project with Gradle Files** in Android Studio.
-   - Connect your Android phone (with USB debugging enabled) or pick an emulator and press **Run ▶**.
-5. **Build an APK to share**:
-   - In Android Studio: **Build → Build Bundle(s) / APK(s) → Build APK(s)**.
-   - Output APK location: `app/build/outputs/apk/debug/app-debug.apk`.
+This is not production-ready or Play Store ready. The native preview does not yet implement web focus/schedule blocks, wellness metrics, GPS tracking, Health Connect, full web export/restore, or Firebase sync.
 
-## Architecture & Synced Features
-- **Database ID**: `ai-studio-dec4bf92-eb08-49ba-8968-b1eb5e0c5119` (Firestore offline persistence enabled automatically).
-- **Schema match**: Uses `users/{uid}`, `users/{uid}/profiles/{profileId}`, `exercises/{exerciseId}`, and `logs/{dateKey}` matching `firebase-blueprint.json` and `firestore.rules`.
-- **Included screens**: Today (hero banner, metrics, core + custom exercises, set logger dialog, rest timer with haptics, desk breaks, habits, check-in), 90-day Plan, Progress (stats, 7-day bar chart, 90-day clickable grid, recent history, body measurements), Field Guide (exercise library, recovery notes, protein range calculator), and Profile (Google Sign-In via Credential Manager, dashboard switcher/creator, custom exercise builder, dark/light theme).
+## Build and install
+
+You do not need Android Studio installed on your laptop to download the APK. The GitHub Actions **Android offline preview** workflow on the Android preview branch builds with Java 17, Android SDK 35 and Gradle 8.9, runs unit tests, checks the isolated application ID and absence of INTERNET permission, verifies the debug signature, and uploads APK plus SHA-256. A separate emulator smoke checks the real app entry point and saves a fictional calendar task.
+
+Download the tempo-android-offline-preview artifact from the successful workflow, unzip it, and install tempo-offline-preview.apk on a test Android phone (Android 7.0/API 24 minimum). Do not install it over another app. Depending on your device, you may have to allow installs from the specific file manager or browser; disable that permission afterward. Debug keys in hosted CI can change between runs, so updates may require reinstall and lose preview state. Do not use this as a durable production update channel.
+
+For an optional local toolchain: Java 17, Android SDK 35 and Gradle 8.9.
+
+    gradle -p android-tempo :app:testDebugUnitTest :app:assembleDebug
+
+## Future native cloud release
+
+Keep the current named Firestore database and owner-only security rules only after native account isolation has been tested. Do not implicitly upload guest data or load one account's cached data into another. The cloud source remains a prototype; an explicitly configured cloud build requires registering the stable signed package and certificate in Firebase, a matching local android-tempo/app/google-services.json (ignored), and separate validation of Google Credential Manager sign-in across app restart and sign-out. Do not set -PtempoNativeCloud=true for preview tests; that setting is not an authorization or a production readiness claim. Keep signing keys private.
+
+Add opt-in Health Connect with minimum permissions and a manual fallback only after the real local-data and cloud boundaries have been verified.
+
+Before release: test on a physical Android phone, check layout/contrast, send and receive native records with isolated test accounts, verify data migration and backup, and establish stable private release signing. No new Firebase app registrations, billing changes or production data are needed for the offline preview.
