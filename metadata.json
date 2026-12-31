@@ -1,0 +1,6 @@
+{
+  "name": "Tempo",
+  "description": "Personal 90-day training journal with custom routines, progress insights, Google Sign-In cloud sync, and offline Android app support.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

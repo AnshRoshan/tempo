@@ -1,0 +1,238 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+/*
+ * Unified Dual-Theme Palette (Hallmark OKLCH lightness steps + Taste restraint)
+ * Single anchor hue: Alpine Mineral / Forest Pine (~164deg).
+ * Light and Dark modes are parallel-derived, never inverted or mixed.
+ */
+:root {
+  color-scheme: light;
+  /* 60% Canvas & light navigation rail (married seamlessly to the page) */
+  --bg: oklch(97.2% 0.006 164);          /* ~#f4f7f5 cool mineral paper */
+  --nav: oklch(95.4% 0.008 164);         /* ~#edf2ef light rail, never a dark slab */
+  --nav-active: oklch(99.6% 0.002 164);  /* ~#fdfefd crisp active row */
+  --nav-hover: oklch(93.2% 0.009 164);   /* ~#e4ebe7 subtle hover */
+  --nav-ink: oklch(20% 0.015 164);       /* ~#14201c high-contrast nav text */
+  --nav-sub: oklch(44% 0.014 164);       /* ~#4b5c56 quiet nav metadata */
+
+  /* 30% Structural surfaces & text */
+  --card: oklch(99.4% 0.003 164);        /* ~#fcfefd elevated paper surface */
+  --tint: oklch(94.4% 0.008 164);        /* ~#e9efec muted inset surface */
+  --chip: oklch(94.0% 0.008 164);        /* ~#e7eeea */
+  --ink: oklch(19.5% 0.015 164);         /* ~#131f1b crisp charcoal-pine ink */
+  --sub: oklch(43.5% 0.014 164);         /* ~#495a54 WCAG AA >6.8:1 */
+  --line: oklch(88.8% 0.010 164);        /* ~#d5dfd9 hairline divider */
+
+  /* 10% Signal accent budget (deep calm forest pine — zero neon) */
+  --blue: oklch(41.5% 0.092 162);        /* ~#176149 primary accent */
+  --blue-hover: oklch(35.5% 0.088 162);  /* ~#104d39 */
+  --accent-ink: oklch(99% 0.003 164);    /* ~#f8fbf9 text on primary accent */
+  --pale: oklch(93.2% 0.024 162);        /* ~#deeee7 subtle accent wash */
+
+  /* Hero & focus timer surface — harmonized with light canvas */
+  --hero-bg: oklch(93.0% 0.024 164);     /* ~#ddece5 soft tonal sage-paper */
+  --hero-bg-end: oklch(96.8% 0.012 164); /* ~#f0f6f3 gentle directional wash */
+  --hero-ink: oklch(19% 0.018 164);      /* ~#111e1a */
+  --hero-sub: oklch(39% 0.018 164);      /* ~#3c5049 */
+  --hero-line: oklch(83% 0.020 164);     /* ~#c2d4cb */
+  --hero-control: oklch(99% 0.004 164);  /* ~#fafdfb */
+  --hero-cta: oklch(41.5% 0.092 162);    /* ~#176149 */
+  --hero-cta-ink: oklch(99% 0.003 164);  /* ~#f8fbf9 */
+
+  /* Brand mark & semantic aliases (zero neon lime clash) */
+  --lime: oklch(41.5% 0.092 162);
+  --lime-ink: oklch(99% 0.003 164);
+
+  /* Calm semantic statuses */
+  --mint: oklch(92.5% 0.030 158);
+  --mint-ink: oklch(32% 0.080 158);
+  --warn: oklch(46% 0.118 28);           /* ~#963b29 muted terracotta */
+  --warn-bg: oklch(94.8% 0.024 28);      /* ~#f8ebe7 */
+  --focus-ring: oklch(45% 0.095 162);    /* matches anchor hue */
+
+  /* Secondary calm mineral accents for calendar/schedule dots */
+  --dot-schedule: oklch(47% 0.068 228);  /* ~#3a6073 fjord slate */
+  --dot-fitness: oklch(45% 0.088 158);   /* ~#236b4a spruce */
+
+  --backdrop: oklch(18% 0.014 164 / 0.44);
+  --shadow: 0 1px 2px rgba(19, 31, 27, 0.04), 0 4px 16px rgba(19, 31, 27, 0.03);
+
+  --font-display: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-body: "DM Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Consolas, monospace;
+}
+
+.dark {
+  color-scheme: dark;
+  /* Hallmark parallel lightness steps: Ground -> Rail -> Card -> Tint (never #000) */
+  --bg: oklch(17.5% 0.010 168);          /* ~#111917 calm deep pine-charcoal */
+  --nav: oklch(15.2% 0.010 168);         /* ~#0d1412 grounded side rail */
+  --nav-active: oklch(24.0% 0.015 168);  /* ~#1c2824 subtle lightness step */
+  --nav-hover: oklch(20.0% 0.012 168);   /* ~#15201d */
+  --nav-ink: oklch(92% 0.008 164);       /* ~#e0eae6 (never #fff) */
+  --nav-sub: oklch(67% 0.013 164);       /* ~#90a39c */
+
+  --card: oklch(21.2% 0.012 168);        /* ~#18221e +3.7% L above canvas */
+  --tint: oklch(25.6% 0.014 168);        /* ~#202d28 +4.4% L above card */
+  --chip: oklch(25.0% 0.013 168);
+  --ink: oklch(92% 0.008 164);           /* ~#e1ebe7 */
+  --sub: oklch(69% 0.013 164);           /* ~#95a8a1 WCAG AA >5.6:1 */
+  --line: oklch(30.5% 0.015 168);        /* ~#2b3a34 crisp hairline */
+
+  /* Desaturated signal accent so nothing blooms like neon on dark ground */
+  --blue: oklch(75% 0.088 162);          /* ~#76c7a9 calm alpine sage */
+  --blue-hover: oklch(81% 0.082 162);    /* ~#93d5bc */
+  --accent-ink: oklch(16.5% 0.016 164);  /* ~#0d1814 ultra-crisp dark text on accent */
+  --pale: oklch(26.8% 0.028 162);        /* ~#1d332b */
+
+  /* Hero & focus timer surface — harmonized with dark pine slate */
+  --hero-bg: oklch(23.8% 0.022 165);     /* ~#1a2b25 */
+  --hero-bg-end: oklch(21.2% 0.014 168); /* ~#18221e */
+  --hero-ink: oklch(93% 0.008 164);      /* ~#e4ede9 */
+  --hero-sub: oklch(74% 0.014 164);      /* ~#a2b5ae */
+  --hero-line: oklch(33% 0.022 165);     /* ~#2f453d */
+  --hero-control: oklch(28% 0.018 165);  /* ~#24352f */
+  --hero-cta: oklch(75% 0.088 162);      /* ~#76c7a9 */
+  --hero-cta-ink: oklch(16.5% 0.016 164);/* ~#0d1814 */
+
+  --lime: oklch(75% 0.088 162);
+  --lime-ink: oklch(16.5% 0.016 164);
+
+  --mint: oklch(26.5% 0.034 158);
+  --mint-ink: oklch(80% 0.072 158);
+  --warn: oklch(75% 0.105 28);           /* ~#e19884 */
+  --warn-bg: oklch(24.8% 0.030 28);      /* ~#2d1e1b */
+  --focus-ring: oklch(75% 0.088 162);
+
+  --dot-schedule: oklch(72% 0.068 228);  /* ~#86b4cc */
+  --dot-fitness: oklch(73% 0.086 158);   /* ~#72c49e */
+
+  --backdrop: oklch(10% 0.010 168 / 0.68);
+  --shadow: none;
+}
+
+html {
+  scrollbar-gutter: stable;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  margin: 0;
+  background-color: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 15px;
+  line-height: 1.5;
+  overscroll-behavior-y: contain;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Optical compensation for light text on dark surfaces (Hallmark & Frontend Design) */
+.dark body {
+  letter-spacing: 0.006em;
+  line-height: 1.55;
+}
+
+h1, h2, h3, .font-display {
+  font-family: var(--font-display);
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+
+.font-mono-num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+button, a, input, select, textarea {
+  outline-offset: 3px;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+summary:focus-visible {
+  outline: 2px solid var(--focus-ring);
+}
+
+button, a {
+  touch-action: manipulation;
+}
+
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.pt-safe {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+@keyframes modalIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.animate-modal-in {
+  animation: modalIn 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes viewIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-view-in {
+  animation: viewIn 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes shimmerPulse {
+  0%, 100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 0.9;
+  }
+}
+
+.skeleton-shimmer {
+  background-color: var(--tint);
+  animation: shimmerPulse 1.3s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #fff !important;
+    color: #000 !important;
+  }
+}
