@@ -1,15 +1,12 @@
 import React, { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Activity,
-  ArrowLeftRight,
   BookOpen,
   CalendarDays,
   LineChart,
   LayoutGrid,
-  Moon,
   PanelLeftClose,
   PanelLeftOpen,
-  Sun,
   User,
 } from 'lucide-react';
 import {
@@ -108,8 +105,7 @@ import {
   SetLoggerModal,
 } from './components/Modals';
 import { PinLockScreen } from './components/PinLockModal';
-import { GoogleGMark } from './components/GoogleGMark';
-import { OfflineBanner, PWAInstallButton } from './components/PWAInstallButton';
+import { OfflineBanner } from './components/PWAInstallButton';
 import { TodayView } from './components/TodayView';
 import { ViewSkeleton } from './components/UiPrimitives';
 
@@ -120,12 +116,12 @@ const GuideView = lazy(() => import('./components/GuideView').then((m) => ({ def
 const ProfileView = lazy(() => import('./components/ProfileView').then((m) => ({ default: m.ProfileView })));
 
 const NAV_ITEMS: Array<{ view: ViewName; desktopLabel: string; short: string; Icon: React.FC<{ className?: string }> }> = [
-  { view: 'Today', desktopLabel: 'Today', short: 'Today', Icon: LayoutGrid },
-  { view: '90-day plan', desktopLabel: '2027 Schedule', short: 'Plan', Icon: CalendarDays },
+  { view: 'Today', desktopLabel: 'Daily journal', short: 'Today', Icon: LayoutGrid },
+  { view: '90-day plan', desktopLabel: 'Planner', short: 'Plan', Icon: CalendarDays },
   { view: 'Track', desktopLabel: 'Track', short: 'Track', Icon: Activity },
   { view: 'Progress', desktopLabel: 'Progress', short: 'Stats', Icon: LineChart },
   { view: 'Field guide', desktopLabel: 'Field guide', short: 'Guide', Icon: BookOpen },
-  { view: 'Profile', desktopLabel: 'Profile', short: 'Me', Icon: User },
+  { view: 'Profile', desktopLabel: 'Account & settings', short: 'Account', Icon: User },
 ];
 
 function getInitialViewFromUrl(): ViewName {
@@ -230,10 +226,11 @@ function TempoWorkspace({user}: {user: UserAccountInfo | null}) {
 
   // Sync dark mode class on <html>
   useEffect(() => {
-    document.documentElement.classList.toggle('dark', store.theme === 'dark');
+    document.documentElement.classList.toggle('dark', store.theme !== 'light');
+    document.documentElement.classList.toggle('amoled', store.theme === 'amoled');
     const metaTheme = document.querySelector('meta[name="theme-color"]');
     if (metaTheme) {
-      metaTheme.setAttribute('content', store.theme === 'dark' ? '#161c27' : '#f2f5fa');
+      metaTheme.setAttribute('content', store.theme === 'amoled' ? '#000000' : store.theme === 'dark' ? '#18191b' : '#f4f4f2');
     }
   }, [store.theme]);
 
@@ -307,7 +304,7 @@ function TempoWorkspace({user}: {user: UserAccountInfo | null}) {
           saveBackupSnapshots(copies, uid);
           setBackupSnapshots(copies);
         }
-        setStore({version: 2, active: nextActive, theme: cloud.theme || store.theme, profiles: cloud.profiles});
+        setStore({version: 2, active: nextActive, theme: cloud.theme === 'dark' && store.theme === 'amoled' ? 'amoled' : cloud.theme || store.theme, profiles: cloud.profiles});
         setExtras(prev => ({...prev,
           wellnessByProfile: Object.fromEntries(payloads.map(([id, ex]) => [id, ex.wellness])),
           activitiesByProfile: Object.fromEntries(payloads.map(([id, ex]) => [id, ex.activities])),
@@ -689,12 +686,9 @@ function TempoWorkspace({user}: {user: UserAccountInfo | null}) {
     }
   };
 
-  const handleToggleTheme = () => {
-    const next: ThemeMode = store.theme === 'light' ? 'dark' : 'light';
-    setStore((prev) => ({ ...prev, theme: next }));
-    if (user) {
-      saveUserPreferences(user.uid, { theme: next }).catch(() => setSyncStatus('Saved on this device; cloud write failed'));
-    }
+  const handleSetTheme = (next: ThemeMode) => {
+    setStore(prev => ({ ...prev, theme: next }));
+    if (user) saveUserPreferences(user.uid, { theme: next }).catch(() => setSyncStatus('Saved on this device; cloud write failed'));
   };
 
   const handleSelectProfile = (id: string) => {
@@ -958,119 +952,44 @@ function TempoWorkspace({user}: {user: UserAccountInfo | null}) {
         Skip to journal
       </a>
 
-      {/* Desktop Left Navigation Rail — married to active theme */}
-      <aside className="tempo-sidebar hidden md:flex flex-col sticky top-0 h-dvh bg-[var(--nav)] text-[var(--nav-ink)] border-r border-[var(--line)] overflow-y-auto no-print">
+      {/* One adaptive navigation. Desktop rail and mobile bottom bar share the same controls. */}
+      <aside className="tempo-workspace-nav no-print" aria-label="Workspace">
         <div className="tempo-brand-row">
           <TempoMark />
-          <span className="tempo-nav-label font-display text-[21px] font-extrabold tracking-[-0.03em] text-[var(--nav-ink)]">
-            Tempo
-          </span>
+          <span className="tempo-nav-label tempo-wordmark">Tempo</span>
           <button type="button" className="tempo-rail-toggle" onClick={()=>setRailCollapsed(v=>!v)} aria-label={railCollapsed?'Expand sidebar':'Collapse sidebar'} title={railCollapsed?'Expand sidebar':'Collapse sidebar'}>{railCollapsed?<PanelLeftOpen size={19}/>:<PanelLeftClose size={19}/>}</button>
         </div>
-
-        <p className="tempo-sidebar-caption">
-          Your 2027 workspace
-        </p>
-
-        <nav className="tempo-nav-group flex flex-col gap-1" aria-label="Main navigation">
-          {NAV_ITEMS.map(({ view: v, desktopLabel, Icon }) => {
-            const active = view === v;
-            return (
-              <button
-                key={v}
-                type="button"
-                onClick={() => {
-                  setView(v);
-                  window.scrollTo(0, 0);
-                }}
-                aria-current={active ? 'page' : undefined}
-                aria-label={desktopLabel}
-                title={railCollapsed?desktopLabel:undefined}
-                className="tempo-nav-item"
-              >
-                <span className="tempo-nav-icon"><Icon className="w-[19px] h-[19px] shrink-0" /></span>
-                <span className="tempo-nav-label">{desktopLabel}</span>
-              </button>
-            );
+        <p className="tempo-sidebar-caption">Workspace</p>
+        <nav className="tempo-adaptive-nav" aria-label="Main navigation">
+          {NAV_ITEMS.map(({view:v,desktopLabel,short,Icon})=>{
+            const active=view===v;
+            return <button key={v} type="button" onClick={()=>{setView(v);window.scrollTo(0,0)}}
+              aria-current={active?'page':undefined} aria-label={desktopLabel} title={desktopLabel}
+              className={'tempo-nav-item'+(v==='Profile'?' tempo-account-nav':'')}>
+              <span className="tempo-nav-icon">{v==='Profile'&&user?.photoURL?
+                <img src={user.photoURL} alt="" width={24} height={24} referrerPolicy="no-referrer" className="rounded-full object-cover w-6 h-6"/>:
+                <Icon className="w-[19px] h-[19px] shrink-0"/>}</span>
+              <span className="tempo-nav-label">{desktopLabel}</span>
+              <span className="tempo-nav-short">{short}</span>
+            </button>
           })}
         </nav>
-
-        <div className="mt-auto pt-6">
-          <div className="border-t border-[var(--line)] mb-3 mx-1" />
-          <button
-            type="button"
-            onClick={() => setShowProfilesModal(true)}
-            aria-label="Switch dashboard profile"
-            className="tempo-profile-button w-full flex items-center gap-2.5 px-2 py-2 rounded-xl hover:bg-[var(--nav-hover)] transition text-left"
-          >
-            {user?.photoURL ? (
-              <img
-                src={user.photoURL}
-                alt={activeProfile.name}
-                width={36}
-                height={36}
-                loading="lazy"
-                decoding="async"
-                referrerPolicy="no-referrer"
-                className="w-9 h-9 rounded-full object-cover shrink-0 border border-[var(--line)]"
-              />
-            ) : (
-              <span className="w-9 h-9 rounded-full bg-[var(--pale)] text-[var(--blue)] font-bold grid place-items-center shrink-0">
-                {activeProfile.name.charAt(0).toUpperCase()}
-              </span>
-            )}
-            <span className="tempo-profile-text min-w-0 flex-1">
-              <span className="block text-[13px] font-semibold truncate text-[var(--nav-ink)]">
-                {activeProfile.name}
-              </span>
-              <span className="block text-[11px] text-[var(--nav-sub)] truncate">
-                {user ? 'Google account' : 'Local profile'}
-              </span>
-            </span>
-            <ArrowLeftRight className="tempo-profile-arrow w-4 h-4 text-[var(--nav-sub)] shrink-0" />
-          </button>
-        </div>
       </aside>
 
       {/* Main Workspace */}
       <div className="min-w-0 flex flex-col">
-        {/* Top Bar (compact <=56px on mobile for 15% sticky cap) */}
-        <header className="tempo-topbar sticky top-0 z-30 h-[56px] md:h-[61px] flex items-center justify-between gap-3 px-4 md:px-7 no-print">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <span className="md:hidden">
-              <TempoMark className="w-7 h-7" />
-            </span>
-            <span className="md:hidden font-display font-extrabold text-[17px] tracking-[-0.04em] whitespace-nowrap">
-              Tempo
-            </span>
-
-            <span className="hidden md:inline text-[15px] font-bold whitespace-nowrap">
-              {NAV_ITEMS.find((n) => n.view === view)?.desktopLabel || view}
-            </span>
+        {/* Quiet utility bar: one appearance control; account actions stay in Account & settings. */}
+        <header className="tempo-topbar sticky top-0 z-30 h-[54px] flex items-center justify-between gap-3 px-4 md:px-7 no-print">
+          <div className="flex items-center gap-2 min-w-0">
+            <span className="md:hidden"><TempoMark className="w-7 h-7"/></span>
+            <span className="tempo-header-label md:hidden">Tempo</span>
+            <span className="hidden md:inline tempo-header-label">2027 workspace</span>
           </div>
-
-          <div className="flex items-center gap-2 shrink-0">
-            <span className="tempo-header-status hidden lg:inline-flex text-[12px] font-medium text-[var(--sub)] mr-1 whitespace-nowrap"><i aria-hidden="true"/>{syncStatus}</span>
-            <PWAInstallButton variant="compact" onToast={showToast} />
-            {CLOUD_SYNC_ENABLED && !user && <button type="button" aria-label="Open Google sign-in" onClick={()=>setView('Profile')} className="inline-flex items-center gap-1.5 h-9 px-2 rounded-lg border border-[var(--line)] bg-[var(--card)] hover:bg-[var(--tint)] text-[12px] font-semibold">
-              <GoogleGMark className="w-4 h-4"/><span className="hidden sm:inline">Sign in</span>
-            </button>}
-            <button
-              type="button"
-              onClick={handleToggleTheme}
-              aria-label={`Switch to ${store.theme === 'light' ? 'dark' : 'light'} mode`}
-              className="w-9 h-9 rounded-lg border border-[var(--line)] bg-[var(--card)] grid place-items-center hover:bg-[var(--tint)] transition"
-            >
-              {store.theme === 'light' ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
-            </button>
-            <button
-              type="button"
-              onClick={() => setShowProfilesModal(true)}
-              aria-label="Manage dashboards"
-              className="w-9 h-9 rounded-lg border border-[var(--line)] bg-[var(--card)] grid place-items-center hover:bg-[var(--tint)] transition"
-            >
-              <User className="w-4 h-4" />
-            </button>
+          <div className="tempo-appearance">
+            <span className="tempo-theme-swatch" data-theme={store.theme} aria-hidden="true"/>
+            <select aria-label="Appearance" value={store.theme} onChange={e=>handleSetTheme(e.target.value as ThemeMode)} className="tempo-theme-select">
+              <option value="light">Light</option><option value="dark">Graphite</option><option value="amoled">AMOLED</option>
+            </select>
           </div>
         </header>
 
@@ -1087,31 +1006,6 @@ function TempoWorkspace({user}: {user: UserAccountInfo | null}) {
           )}
 
           {user && /failed|unavailable|retry pending/i.test(syncStatus) && <div role="status" className="mb-3 rounded-xl border border-[var(--warn)]/40 bg-[var(--warn-bg)] px-4 py-3 text-sm text-[var(--warn)]">{syncStatus}. Export a backup before refreshing.</div>}
-
-          {CLOUD_SYNC_ENABLED && authReady && !user && view === 'Today' && (
-            <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--line)] bg-[var(--card)] px-4 py-3 shadow-[var(--shadow)]">
-              <div className="min-w-0">
-                <p className="text-[13px] font-semibold text-[var(--ink)] leading-snug">
-                  Optional Google account sync (preview)
-                </p>
-                <p className="text-[12px] text-[var(--sub)] leading-snug mt-0.5">
-                  Sign in to store your calendar, workouts, GPS routes, meals and goals in your Google-linked Firebase account. Guest data stays on this device unless you choose to upload it.
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={handleSignIn}
-                disabled={authLoading}
-                className="inline-flex items-center justify-center gap-2 min-h-[38px] px-3.5 rounded-xl border border-[var(--line)] bg-[var(--card)] text-[var(--ink)] text-[12.5px] font-semibold hover:bg-[var(--tint)] disabled:opacity-60 transition whitespace-nowrap shrink-0"
-              >
-                <GoogleGMark className="w-4 h-4" />
-                {authLoading ? 'Connecting…' : 'Sign in with Google'}
-              </button>
-              {authError && (
-                <p className="w-full text-[12px] text-[var(--warn)]">{authError}</p>
-              )}
-            </div>
-          )}
 
           <div key={view} className="animate-view-in">
             <Suspense fallback={<ViewSkeleton />}>
@@ -1269,7 +1163,6 @@ function TempoWorkspace({user}: {user: UserAccountInfo | null}) {
                   authError={authError}
                   syncStatus={syncStatus}
                   hasLocalToUpload={hasLocalToUpload}
-                  theme={store.theme}
                   units={extras.units}
                   stepGoal={extras.stepGoal}
                   waterGoalMl={extras.waterGoalMl}
@@ -1291,7 +1184,6 @@ function TempoWorkspace({user}: {user: UserAccountInfo | null}) {
                   onExportCsv={handleExportCsv}
                   onImportJson={() => fileInputRef.current?.click()}
                   onExportIcs={handleExportIcs}
-                  onToggleTheme={handleToggleTheme}
                   onUpdateGoals={handleUpdateGoals}
                   onSetPin={(pinHash, pinSalt) => {
                     setExtras((prev) => ({ ...prev, pinHash, pinSalt }));
@@ -1310,41 +1202,8 @@ function TempoWorkspace({user}: {user: UserAccountInfo | null}) {
             </Suspense>
           </div>
 
-          <p className="mt-10 text-center text-[11.5px] text-[var(--sub)]">
-            Tempo · 2027 life, focus & fitness scheduler · {user ? syncStatus : 'Saved on this device'}
-          </p>
         </main>
       </div>
-
-      {/* Android / Mobile Fixed Bottom Tab Bar (<=60px + safe area -> total sticky <=14% of 844px) */}
-      <nav
-        aria-label="Mobile navigation"
-        className="tempo-mobile-nav md:hidden fixed bottom-0 left-0 right-0 z-30 pb-safe no-print"
-      >
-        <div className="grid grid-cols-6 h-[62px]">
-          {NAV_ITEMS.map(({ view: v, short, Icon }) => {
-            const active = view === v;
-            return (
-              <button
-                key={v}
-                type="button"
-                onClick={() => {
-                  setView(v);
-                  window.scrollTo(0, 0);
-                }}
-                aria-current={active ? 'page' : undefined}
-                aria-label={v}
-                className={`flex flex-col items-center justify-center gap-0.5 min-h-[44px] text-[10.5px] font-semibold transition whitespace-nowrap ${
-                  active ? 'text-[var(--blue)]' : 'text-[var(--sub)]'
-                }`}
-              >
-                <span className="tempo-mobile-icon"><Icon className="w-[19px] h-[19px]" /></span>
-                <span>{short}</span>
-              </button>
-            );
-          })}
-        </div>
-      </nav>
 
       <OfflineBanner />
 

@@ -35,6 +35,8 @@ For the Express-backed development server, use `bun run dev`. Deploy the Vite `d
 
 The public launch starts in the browser-local workspace with generic empty profiles. It is not a cloud account system; local storage is not encryption or a shared-device security boundary. Export JSON for your active dashboard, its logs, daily planner and resolutions; importing creates a new profile instead of overwriting the original. Local rolling snapshots are supplementary. GPS and wellness extras are not included in this profile export; do not rely on a browser cache as your only copy.
 
+The workspace uses one adaptive navigation (desktop rail or phone bottom bar), one Account & settings entry, and a single appearance selector. Light uses neutral paper surfaces, Graphite uses matte charcoal, and AMOLED uses black backgrounds with accessible elevated panels. AMOLED is a device preference; the shared account theme remains light/dark.
+
 Google/Firebase integration is optional: configure the Firebase project, authorize the exact production domain, deploy and verify the supplied Firestore rules, and validate authorization and account switching before setting VITE_ENABLE_CLOUD_SYNC=true at build time. No Express server is needed for Google authentication or Firestore. Guest data stays on-device unless the user explicitly copies it into their signed-in workspace. Signed-in caches and snapshots use separate per-account storage keys; these browser caches are not encrypted. Check billing before public signup.
 
 Local emulator tests (Java 21, isolated demo project, no live accounts or documents):

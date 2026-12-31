@@ -1,8 +1,21 @@
 # Tempo · Native Android (Kotlin + Jetpack Compose)
 
-This folder contains the native **Kotlin + Jetpack Compose + Material 3** Android project for **Tempo**, wired to the exact same Firebase project and Firestore database as the web app so your Google Sign-In account and training dashboards stay synced across devices.
+This folder contains the native **Kotlin + Jetpack Compose + Material 3** Android project for **Tempo**, an existing prototype targeting the same Firebase project and Firestore schema as the web app. Cross-device native sync is not verified yet.
 
 > Note: This AI Studio environment runs a web (React/Vite) container without the Android SDK, Gradle, or Flutter installed, so this Kotlin project has **not** been compiled or tested inside the container. Open this folder in **Android Studio** to build and install the APK on your phone.
+
+## Recommended path for 2027
+
+Keep the currently deployed React/Vite PWA as the web application. For an Android-first native build, extend this existing Kotlin + Jetpack Compose prototype rather than rewriting the web app in Flutter. Native Compose provides direct access to Android APIs including Health Connect, while Firebase Auth and Firestore can share the verified existing account and named-database model. Flutter is a reasonable alternative if iOS becomes an equal priority, but would mean a second full UI implementation today.
+
+Release gates:
+
+1. Install the Android SDK/JDK toolchain and add a pinned Gradle wrapper; compile and test a demo-project build first. This checkout does not yet contain the wrapper or an Android Firebase config.
+2. Port the current 365-day calendar, daily tasks, resolutions, wellness and three visual themes from the web app; use one adaptive navigation and one account entry point.
+3. Reuse the existing named Firestore database and owner-only rules only after native mock-account sign-out and account-isolation tests. Preserve guest data; never implicitly upload it or display another account's cached records.
+4. Register the Android package and its signing certificate in Firebase only when an actual test build is ready; verify Google Credential Manager sign-in on a phone. Do not publish or claim store readiness from a debug build.
+5. Add Health Connect as an opt-in integration with explicit, minimal device permissions and a manual CSV fallback. Google sign-in alone doesn't grant health data access.
+6. Verify permissions, backup behavior, offline/online recovery, accessibility, battery usage and release signing on a real device before distributing an APK or Play build.
 
 ## Setup in Android Studio (5 minutes)
 
