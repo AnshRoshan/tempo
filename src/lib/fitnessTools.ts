@@ -1,3 +1,4 @@
+import { accountStorageKey } from './accountStorage';
 import type { ActivityType, TrainingProfile, UnitSystem } from './tempoTypes';
 import { addDays, countLoggedSets, isMeaningfulLog, isValidDateKey, pad2 } from './tempoLogic';
 
@@ -250,9 +251,9 @@ export const defaultExtrasStore = (): ExtrasStore => ({
   activitiesByProfile: {},
 });
 
-export const loadExtrasStore = (): ExtrasStore => {
+export const loadExtrasStore = (uid?: string): ExtrasStore => {
   try {
-    const raw = localStorage.getItem(EXTRAS_STORAGE_KEY);
+    const raw = localStorage.getItem(accountStorageKey(EXTRAS_STORAGE_KEY, uid));
     if (!raw) return defaultExtrasStore();
     const p = JSON.parse(raw) as Partial<ExtrasStore>;
     return {
@@ -274,9 +275,9 @@ export const loadExtrasStore = (): ExtrasStore => {
   }
 };
 
-export const saveExtrasStore = (extras: ExtrasStore): void => {
+export const saveExtrasStore = (extras: ExtrasStore, uid?: string): void => {
   try {
-    localStorage.setItem(EXTRAS_STORAGE_KEY, JSON.stringify(extras));
+    localStorage.setItem(accountStorageKey(EXTRAS_STORAGE_KEY, uid), JSON.stringify(extras));
   } catch {
     // Ignore storage quota issues
   }

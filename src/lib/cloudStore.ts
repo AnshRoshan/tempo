@@ -444,7 +444,7 @@ export async function fetchCloudExtras(
       };
     }
   } catch (err) {
-    console.warn('Could not load wellness subcollection:', err);
+    throw err;
   }
 
   const aPath = `users/${uid}/profiles/${profileId}/activities`;
@@ -481,7 +481,7 @@ export async function fetchCloudExtras(
     }
     activities.sort((x, y) => y.createdAt.localeCompare(x.createdAt));
   } catch (err) {
-    console.warn('Could not load activities subcollection:', err);
+    throw err;
   }
 
   return { wellness, activities };
@@ -589,7 +589,7 @@ export async function fetchCloudPlanner(
       };
     }
   } catch (err) {
-    console.warn('Could not load planner subcollection:', err);
+    throw err;
   }
 
   try {
@@ -614,7 +614,7 @@ export async function fetchCloudPlanner(
       });
     }
   } catch (err) {
-    console.warn('Could not load yearGoals subcollection:', err);
+    throw err;
   }
 
   return { days, goals };

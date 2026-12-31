@@ -145,7 +145,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
     <div>
       <div className="tempo-view-intro mb-5">
         <p className="font-mono-num text-[11px] font-semibold tracking-[0.06em] text-[var(--sub)]">
-          Workspace · {user ? 'Cloud synced' : 'On this device'}
+          Workspace · {user ? 'Google account' : 'On this device'}
         </p>
         <h1 className="text-[30px] sm:text-[38px] font-extrabold leading-[1.08] mt-1.5">
           Profile & settings
@@ -161,7 +161,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           <div className="flex items-start justify-between gap-2">
             <div>
               <p className="font-mono-num text-[11px] font-semibold tracking-[0.06em] text-[var(--sub)]">
-                {cloudEnabled ? 'Firebase preview' : 'Local workspace'} · {syncStatus}
+                {cloudEnabled ? 'Firebase sync' : 'Local workspace'} · {syncStatus}
               </p>
               <h2 className="text-[22px] font-bold mt-1">
                 {user ? 'Signed in with Google' : cloudEnabled ? 'Connect Google account' : 'Your data, your device'}
@@ -197,7 +197,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 </div>
               </div>
               <p className="text-[13px] text-[var(--sub)] leading-relaxed">
-                Cloud sync is a preview. Keep a local backup, and avoid entering sensitive information on a shared device.
+                Cloud sync is optional. Calendar, journal, meals and GPS records are stored in your private Firebase workspace. Device backups are not encrypted; avoid shared devices.
               </p>
               <div className="flex flex-wrap gap-2">
                 <button
@@ -231,7 +231,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           ) : (
             <div className="space-y-3">
               <p className="text-[13.5px] text-[var(--sub)] leading-relaxed">
-                Google sign-in is an optional preview. Cloud backup depends on the configured Firebase project and rules.
+                Sign in to sync calendar, goals, workouts and wellness records through Firebase. Your guest journal is never uploaded automatically.
               </p>
               <button
                 type="button"

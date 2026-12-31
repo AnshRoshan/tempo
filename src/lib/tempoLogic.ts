@@ -1,3 +1,4 @@
+import { accountStorageKey } from './accountStorage';
 import type {
   CoreExercise,
   CustomExercise,
@@ -684,9 +685,9 @@ export const createInitialLocalState = (): LocalStoreState => {
   };
 };
 
-export const loadLocalState = (): { state: LocalStoreState; ok: boolean; error: string } => {
+export const loadLocalState = (uid?: string): { state: LocalStoreState; ok: boolean; error: string } => {
   try {
-    const raw = localStorage.getItem(LOCAL_STORAGE_KEY);
+    const raw = localStorage.getItem(accountStorageKey(LOCAL_STORAGE_KEY, uid));
     if (!raw) return { state: createInitialLocalState(), ok: true, error: '' };
     const parsed = JSON.parse(raw) as Record<string, unknown>;
     if (parsed.version !== 2 || !parsed.profiles || typeof parsed.profiles !== 'object') {
@@ -719,9 +720,9 @@ export const loadLocalState = (): { state: LocalStoreState; ok: boolean; error: 
   }
 };
 
-export const saveLocalState = (state: LocalStoreState): boolean => {
+export const saveLocalState = (state: LocalStoreState, uid?: string): boolean => {
   try {
-    localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(state));
+    localStorage.setItem(accountStorageKey(LOCAL_STORAGE_KEY, uid), JSON.stringify(state));
     return true;
   } catch {
     return false;
