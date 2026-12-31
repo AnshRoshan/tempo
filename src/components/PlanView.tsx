@@ -25,6 +25,7 @@ interface PlanViewProps {
     toastMsg?: string
   ) => void;
   onSaveGoal: (goal: YearGoal) => void;
+  onToggleYearHabit: (date: string, habit: string, checked: boolean) => void;
   onDeleteGoal: (goalId: string) => void;
   onDownloadIcs: (content: string, filename: string) => void;
   onToast: (msg: string) => void;
@@ -43,7 +44,7 @@ const WALKING_PHASES = [
 
 const SCHEDULE_TABS: Array<{ id: ScheduleSubTab; label: string; mobileLabel: string; Icon: React.FC<{ className?: string }> }> = [
   { id: 'day', label: 'Day Focus', mobileLabel: 'Day Focus', Icon: Clock },
-  { id: 'year', label: '2027 Year', mobileLabel: '2027 Year', Icon: CalendarDays },
+  { id: 'year', label: '2027 Calendar', mobileLabel: 'Year', Icon: CalendarDays },
   { id: 'fitness', label: '90-Day Fitness', mobileLabel: 'Fitness', Icon: Dumbbell },
 ];
 
@@ -61,6 +62,7 @@ export const PlanView: React.FC<PlanViewProps> = ({
   yearGoals,
   onUpdatePlannerDay,
   onSaveGoal,
+  onToggleYearHabit,
   onDeleteGoal,
   onDownloadIcs,
   onToast,
@@ -74,7 +76,7 @@ export const PlanView: React.FC<PlanViewProps> = ({
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-end justify-between gap-4">
+      <div className={subTab==='year' ? 'sr-only' : 'flex flex-wrap items-end justify-between gap-4'}>
         <div>
           <p className="font-mono-num text-[11px] font-semibold tracking-[0.06em] text-[var(--sub)]">
             {subTab === 'fitness'
@@ -82,7 +84,7 @@ export const PlanView: React.FC<PlanViewProps> = ({
               : 'Healthy 2027 · Work, Focus & Fitness'}
           </p>
           <h1 className="text-[30px] sm:text-[38px] font-extrabold leading-[1.08] mt-1.5">
-            2027 schedule
+            2027 planner
           </h1>
           <p className="text-[14px] text-[var(--sub)] mt-1">
             Organize your whole day, focus deeply, and plan all 12 months alongside your health.
@@ -199,10 +201,13 @@ export const PlanView: React.FC<PlanViewProps> = ({
 
       {subTab === 'year' && (
         <Year2027Panel
+          key={profile.id}
           profile={profile}
           selectedDate={plannerDate}
           daysMap={plannerDaysMap}
           goals={yearGoals}
+          onToggleHabit={onToggleYearHabit}
+          onEditHabits={onEditPlan}
           onPickDayForFocus={(dateKey) => {
             onChangePlannerDate(dateKey);
             onChangeSubTab('day');

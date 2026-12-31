@@ -6,3 +6,10 @@ coverage/
 *.log
 .env*
 !.env.example
+
+# Private prototype exports must not be bundled in public builds
+public/assets/aistudio/
+
+# Browser test artifacts
+/test-results/
+/playwright-report/

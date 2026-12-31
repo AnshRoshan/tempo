@@ -236,3 +236,23 @@ button, a {
     color: #000 !important;
   }
 }
+
+/* Tempo 2027: responsive annual calendar, full-year view and daily check-ins. */
+.tempo-year-hero {background:radial-gradient(ellipse at 88% 25%, #536db5 0%, transparent 42%),linear-gradient(130deg,#142746,#263d70 65%,#364f91);box-shadow:0 7px 28px #1c33552b;}
+.tempo-year-hero::after {content:"";position:absolute;inset:0;pointer-events:none;opacity:.18;background-image:radial-gradient(#c6ddff 1px,transparent 1px);background-size:18px 18px;mask-image:linear-gradient(90deg,transparent 8%,black 100%);}
+.tempo-year-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;}
+@media(min-width:620px){.tempo-year-grid{grid-template-columns:repeat(3,minmax(0,1fr));}}
+@media(min-width:1180px){.tempo-year-grid{grid-template-columns:repeat(4,minmax(0,1fr));}}
+.tempo-mini-month {padding:9px;min-width:0;text-align:left;border:1px solid var(--line);border-radius:14px;background:var(--card);transition:background .15s,border-color .15s;}
+.tempo-mini-month:hover,.tempo-mini-month.active{background:var(--pale);border-color:var(--blue);}
+.tempo-mini-date{min-width:0;min-height:17px;font-size:9.5px;line-height:17px;border-radius:3px;font-variant-numeric:tabular-nums;color:var(--sub);}
+.tempo-mini-date.selected{outline:1px solid var(--blue);color:var(--ink);font-weight:800;}
+.tempo-mini-date[data-activity="habit"],.tempo-date-dot[data-activity="habit"]{background:#7d70cb;color:white;}
+.tempo-mini-date[data-activity="fitness"],.tempo-date-dot[data-activity="fitness"]{background:var(--dot-fitness);color:white;}
+.tempo-mini-date[data-activity="planned"],.tempo-date-dot[data-activity="planned"]{background:var(--dot-schedule);color:white;}
+.tempo-date-dot{display:inline-block;width:7px;height:7px;flex-shrink:0;border-radius:100%;background:transparent;}
+.tempo-day-cell{min-height:44px;min-width:0;border:1px solid var(--line);border-radius:11px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:13px;background:var(--card);}
+.tempo-day-cell:hover,.tempo-day-cell.selected{border-color:var(--blue);background:var(--pale);font-weight:700;}
+.tempo-day-cell.today{box-shadow:inset 0 0 0 1px var(--blue);}
+@media(max-width:350px){.tempo-mini-month{padding:6px;}.tempo-mini-date{font-size:8.5px;}}
+@media(prefers-reduced-motion:reduce){.tempo-mini-month {transition:none;}}

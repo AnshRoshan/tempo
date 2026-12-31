@@ -15,13 +15,13 @@ export default defineConfig(() => {
         includeAssets: ['icon.svg', 'apple-touch-icon.png', 'pwa-192x192.png', 'pwa-512x512.png', 'pwa-maskable-512x512.png'],
         manifest: {
           id: '/',
-          name: 'Tempo · Personal Training Journal',
+          name: 'Tempo — 2027 Life Planner',
           short_name: 'Tempo',
-          description: 'Personal 90-day training journal with custom routines, progress insights, cloud sync, and offline Android support.',
+          description: 'A full-year calendar, New Year resolutions, daily habits, focus and fitness journal.',
           theme_color: '#182f4d',
           background_color: '#f6f6f2',
           display: 'standalone',
-          orientation: 'portrait-primary',
+          orientation: 'any',
           start_url: '/',
           scope: '/',
           categories: ['health', 'fitness', 'lifestyle'],
@@ -46,6 +46,7 @@ export default defineConfig(() => {
             },
           ],
           shortcuts: [
+            { name: '2027 Calendar', short_name: 'Year', url: '/', icons: [{ src: '/pwa-192x192.png', sizes: '192x192' }] },
             {
               name: "Today's Session",
               short_name: 'Today',
@@ -110,8 +111,8 @@ export default defineConfig(() => {
           if (error) {
             return;
           }
-          const distDir = path.resolve(__dirname, 'dist');
-          const srcAssets = path.resolve(__dirname, 'src/assets');
+          const distDir = path.resolve(import.meta.dirname, 'dist');
+          const srcAssets = path.resolve(import.meta.dirname, 'src/assets');
           const distAssets = path.resolve(distDir, 'src/assets');
           if (fs.existsSync(distDir) && fs.existsSync(srcAssets)) {
             fs.cpSync(srcAssets, distAssets, { recursive: true, force: true });
@@ -125,7 +126,7 @@ export default defineConfig(() => {
     resolve: {
       dedupe: ['react', 'react-dom'],
       alias: {
-        '@': path.resolve(__dirname, '.'),
+        '@': path.resolve(import.meta.dirname, '.'),
       },
     },
     server: {

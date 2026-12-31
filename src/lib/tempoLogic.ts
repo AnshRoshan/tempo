@@ -669,8 +669,8 @@ export const buildScheduleIcs = (profile: TrainingProfile): string => {
 export const createInitialLocalState = (): LocalStoreState => {
   const starter = defaultProfile({
     id: 'home',
-    name: 'My 90-day plan',
-    start: todayKey(),
+    name: 'My 2027 plan',
+    start: todayKey() < '2027-01-01' ? '2027-01-01' : todayKey(),
     goal: 'consistency',
     level: 'returning',
     routine: 'strength',

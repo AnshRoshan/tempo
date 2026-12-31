@@ -230,6 +230,7 @@ export const DayFocusPanel: React.FC<DayFocusPanelProps> = ({
   };
 
   const handleAutoFillDay = () => {
+    if (day.blocks.length && !window.confirm('Replace existing time blocks (including completed blocks) with a new suggested schedule?')) return;
     const generated = buildBalancedDayBlocks(profile);
     onUpdateDay((p) => ({ ...p, blocks: generated }), 'Balanced 2027 day scheduled');
   };
