@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.sp
 import androidx.credentials.CredentialManager
 import androidx.credentials.GetCredentialRequest
 import androidx.credentials.exceptions.GetCredentialException
+import app.tempo.journal.BuildConfig
 import app.tempo.journal.R
 import app.tempo.journal.data.*
 import app.tempo.journal.ui.theme.TempoLime
@@ -64,6 +65,7 @@ fun TempoApp(
     }
 
     fun launchGoogleSignIn() {
+        if (!BuildConfig.CLOUD_ENABLED) return
         scope.launch {
             try {
                 val cm = CredentialManager.create(activity)
@@ -96,15 +98,21 @@ fun TempoApp(
                         ) {
                             Text("T", fontWeight = FontWeight.ExtraBold, color = TempoLimeInk)
                         }
-                        Text("Tempo", fontWeight = FontWeight.ExtraBold)
+                        Text(if (BuildConfig.CLOUD_ENABLED) "Tempo" else "Tempo Preview", fontWeight = FontWeight.ExtraBold)
                     }
                 },
                 actions = {
-                    IconButton(onClick = vm::toggleTheme) {
-                        Icon(
-                            if (state.darkTheme) Icons.Outlined.LightMode else Icons.Outlined.DarkMode,
-                            contentDescription = "Toggle theme"
-                        )
+                    var expanded by remember { mutableStateOf(false) }
+                    Box {
+                        TextButton(onClick = { expanded = true }) {
+                            Text(state.theme.label)
+                            Icon(Icons.Outlined.ArrowDropDown, contentDescription = "Appearance")
+                        }
+                        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+                            TempoAppearance.entries.forEach { mode ->
+                                DropdownMenuItem(text = { Text(mode.label) }, onClick = { vm.setAppearance(mode); expanded = false })
+                            }
+                        }
                     }
                 }
             )
@@ -170,8 +178,7 @@ fun TempoApp(
                     onSelectProfile = vm::selectProfile,
                     onAddExercise = { editingExercise = null to true },
                     onEditExercise = { ex -> editingExercise = ex to false },
-                    onDeleteExercise = vm::deleteCustomExercise,
-                    onToggleTheme = vm::toggleTheme
+                    onDeleteExercise = vm::deleteCustomExercise
                 )
             }
         }
@@ -652,8 +659,7 @@ private fun ProfileScreen(
     onSelectProfile: (String) -> Unit,
     onAddExercise: () -> Unit,
     onEditExercise: (CustomExercise) -> Unit,
-    onDeleteExercise: (String) -> Unit,
-    onToggleTheme: () -> Unit
+    onDeleteExercise: (String) -> Unit
 ) {
     val profile = state.activeProfile
     LazyColumn(
@@ -662,11 +668,13 @@ private fun ProfileScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
-            Text("Profile & settings", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.ExtraBold)
+            Text("Account & settings", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.ExtraBold)
         }
         item {
-            SectionCard(eyebrow = "Account · ${state.syncStatus}", title = if (state.user != null) "Signed in with Google" else "Cloud sync") {
-                if (state.user != null) {
+            SectionCard(eyebrow = "Account · ${state.syncStatus}", title = if (!BuildConfig.CLOUD_ENABLED) "Offline preview" else if (state.user != null) "Signed in with Google" else "Cloud sync") {
+                if (!BuildConfig.CLOUD_ENABLED) {
+                    Text("Test build. No account, no Firebase connection, no health data access. Session edits reset when the app closes; use sample data only.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                } else if (state.user != null) {
                     Text(state.user.displayName.ifBlank { "Tempo user" }, fontWeight = FontWeight.Bold)
                     Text(state.user.email, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Spacer(Modifier.height(10.dp))
@@ -723,11 +731,6 @@ private fun ProfileScreen(
                         }
                     }
                 }
-            }
-        }
-        item {
-            OutlinedButton(onClick = onToggleTheme, modifier = Modifier.fillMaxWidth()) {
-                Text("Theme: ${if (state.darkTheme) "Dark" else "Light"}")
             }
         }
     }

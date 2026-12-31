@@ -1,5 +1,6 @@
 package app.tempo.journal.ui
 
+import app.tempo.journal.BuildConfig
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.tempo.journal.data.CustomExercise
@@ -17,10 +18,13 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 
+enum class TempoAppearance(val label: String) { Light("Light"), Graphite("Graphite"), Amoled("AMOLED") }
+
 data class TempoUiState(
     val user: UserInfo? = null,
     val authLoading: Boolean = false,
-    val syncStatus: String = "Local mode",
+    val syncStatus: String = if (BuildConfig.CLOUD_ENABLED) "Local mode" else "Offline preview",
+    val theme: TempoAppearance = TempoAppearance.Light,
     val darkTheme: Boolean = false,
     val tab: TempoTab = TempoTab.Today,
     val profiles: List<TrainingProfile> = listOf(TrainingProfile(id = "home")),
@@ -35,11 +39,10 @@ data class TempoUiState(
         get() = activeProfile.logs[pickedDate.toString()] ?: DayLog(dateKey = pickedDate.toString())
 }
 
-class TempoViewModel(
-    private val repo: TempoRepository = TempoRepository()
-) : ViewModel() {
+class TempoViewModel : ViewModel() {
+    private val repo by lazy { TempoRepository() }
 
-    private val _state = MutableStateFlow(TempoUiState(user = repo.currentUserInfo()))
+    private val _state = MutableStateFlow(TempoUiState(user = if (BuildConfig.CLOUD_ENABLED) repo.currentUserInfo() else null))
     val state: StateFlow<TempoUiState> = _state.asStateFlow()
 
     init {
@@ -59,9 +62,9 @@ class TempoViewModel(
 
     fun selectDay(date: LocalDate) = _state.update { it.copy(pickedDate = date) }
 
-    fun toggleTheme() {
-        val nextDark = !_state.value.darkTheme
-        _state.update { it.copy(darkTheme = nextDark) }
+    fun setAppearance(theme: TempoAppearance) {
+        val nextDark = theme != TempoAppearance.Light
+        _state.update { it.copy(darkTheme = nextDark, theme = theme) }
         val uid = _state.value.user?.uid ?: return
         viewModelScope.launch { runCatching { repo.savePreferences(uid, darkTheme = nextDark) } }
     }
@@ -69,6 +72,7 @@ class TempoViewModel(
     fun clearMessage() = _state.update { it.copy(message = null) }
 
     fun onGoogleIdToken(idToken: String) {
+        if (!BuildConfig.CLOUD_ENABLED) return
         viewModelScope.launch {
             _state.update { it.copy(authLoading = true) }
             runCatching { repo.signInWithGoogleIdToken(idToken) }
@@ -85,6 +89,7 @@ class TempoViewModel(
     }
 
     fun signOut() {
+        if (!BuildConfig.CLOUD_ENABLED) return
         repo.signOut()
         _state.update {
             it.copy(
@@ -117,6 +122,7 @@ class TempoViewModel(
                 _state.update {
                     it.copy(
                         darkTheme = cloud.darkTheme ?: it.darkTheme,
+                        theme = if (cloud.darkTheme == null) it.theme else if (cloud.darkTheme) TempoAppearance.Graphite else TempoAppearance.Light,
                         profiles = list,
                         activeProfileId = activeId,
                         pickedDate = activePlanDay(active),

@@ -18,7 +18,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             val vm: TempoViewModel = viewModel()
             val state by vm.state.collectAsState()
-            TempoTheme(darkTheme = state.darkTheme) {
+            TempoTheme(appearance = state.theme) {
                 TempoApp(
                     state = state,
                     vm = vm,

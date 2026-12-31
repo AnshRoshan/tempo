@@ -2,7 +2,13 @@ plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
-    id("com.google.gms.google-services")
+    id("com.google.gms.google-services") apply false
+}
+
+val cloudEnabled = providers.gradleProperty("tempoNativeCloud").orNull == "true"
+if (cloudEnabled) {
+    require(file("google-services.json").isFile) { "Cloud mode requires an explicitly supplied Android Firebase config." }
+    apply(plugin = "com.google.gms.google-services")
 }
 
 android {
@@ -10,12 +16,17 @@ android {
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "app.tempo.journal"
+        applicationId = if (cloudEnabled) "app.tempo.journal" else "app.tempo.journal.preview"
+        buildConfigField("boolean", "CLOUD_ENABLED", cloudEnabled.toString())
+        resValue("string", "app_name", if (cloudEnabled) "Tempo" else "Tempo Preview")
+        if (!cloudEnabled) resValue("string", "default_web_client_id", "preview-disabled")
         minSdk = 24
         targetSdk = 35
         versionCode = 1
         versionName = "1.0.0"
     }
+
+    if (!cloudEnabled) sourceSets.getByName("main").manifest.srcFile("src/preview/AndroidManifest.xml")
 
     buildTypes {
         release {
@@ -39,6 +50,7 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 }
 

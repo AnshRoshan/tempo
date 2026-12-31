@@ -1,8 +1,9 @@
-# Tempo · Native Android (Kotlin + Jetpack Compose)
+# Tempo native Android preview
+**This branch's default APK is offline-only**: isolated package app.tempo.journal.preview, no INTERNET permission, no Firebase initialization, and no Google login. It is a debug UI demonstration, not a production release. Logs are session-only (not durable). It supports the existing 90-day journal, planning, progress, guide, dashboard and three themes; the web full-year calendar, resolutions, daily task planner, native cloud integration and Health Connect are not yet ported/verified.
 
-This folder contains the native **Kotlin + Jetpack Compose + Material 3** Android project for **Tempo**, wired to the exact same Firebase project and Firestore database as the web app so your Google Sign-In account and training dashboards stay synced across devices.
+Build with Java 17, Android SDK 35 and Gradle 8.9: gradle -p android-tempo :app:assembleDebug. GitHub Actions builds the same package and retains a downloadable APK artifact for 14 days. Install only on a test phone, not over any real app. CI-generated debug signing is ephemeral; do not use as an update channel. Use fictional data only.
 
-> Note: This AI Studio environment runs a web (React/Vite) container without the Android SDK, Gradle, or Flutter installed, so this Kotlin project has **not** been compiled or tested inside the container. Open this folder in **Android Studio** to build and install the APK on your phone.
+Cloud source remains present as a prototype. To build it separately requires explicit -PtempoNativeCloud=true, an Android Firebase configuration for the registered production package, signing SHA registration, real account-isolation tests and separate approval before connecting to production. This branch does not change the deployed web app.
 
 ## Setup in Android Studio (5 minutes)
 
