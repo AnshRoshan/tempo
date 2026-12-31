@@ -32,28 +32,21 @@ export const AnnualCalendar: React.FC<Props> = ({profile, selectedDate, daysMap,
   const cellsForMonth=monthDateCells(month);
   const lastFilled=cellsForMonth.reduce((last,d,i)=>d?i:last,0);
   const visibleMonthCells=cellsForMonth.slice(0,Math.ceil((lastFilled+1)/7)*7);
-  return <section className="flex flex-col gap-4" aria-label="Complete 2027 calendar">
-    <div className="tempo-year-hero order-0 p-4">
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
-        <div className="min-w-0">
-          <h2 className="tempo-year-headline">Make this year yours.</h2>
-          <p className="tempo-year-copy mt-1 text-[13px]">365 days to plan, check in and build habits.</p>
-          <div className="tempo-year-actions flex flex-wrap gap-2 mt-3">
-            <button type="button" onClick={() => document.getElementById('resolutions')?.scrollIntoView({ block: 'start' })} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[var(--hero-cta)] px-4 text-sm font-bold text-[var(--hero-cta-ink)] hover:bg-[var(--blue-hover)]">Set a resolution <ArrowRight size={16}/></button>
-            <button type="button" onClick={()=>{setDay(clamp2027Date(today));document.getElementById('year-day-detail')?.scrollIntoView({block:'start'});}} className="inline-flex min-h-11 items-center rounded-xl border border-[var(--hero-line)] bg-[var(--hero-control)] px-4 text-sm font-semibold text-[var(--hero-ink)] hover:bg-[var(--pale)]">{today.startsWith('2027-') ? 'Daily check-in' : 'Plan January 1'}</button>
-          </div>
-        </div>
-        <div className="tempo-year-progress md:w-[224px] shrink-0">
-          <div className="flex items-center justify-between gap-2"><span className="text-[12px] font-semibold text-[var(--sub)]">2027 consistency</span><CalendarDays size={17} className="text-[var(--blue)]"/></div>
-          <div className="flex items-baseline justify-between gap-2 mt-1"><span className="text-2xl font-extrabold tracking-[-.035em] tabular-nums text-[var(--ink)]">{stats.activeDays}<span className="text-sm font-medium text-[var(--sub)]"> / 365</span></span><span className="text-[12px] font-semibold text-[var(--blue)] tabular-nums">{Math.round(stats.activeDays/365*100)}%</span></div>
-          <div className="tempo-progress-track mt-2" role="progressbar" aria-label="Days with a habit checked" aria-valuemin={0} aria-valuemax={365} aria-valuenow={stats.activeDays}><span style={{width:`${stats.activeDays/365*100}%`}}/></div>
-          <p className="text-[11px] text-[var(--sub)] mt-1">Days with a habit checked.</p>
-        </div>
+  return <section className="flex flex-col gap-3" aria-label="Complete 2027 calendar">
+    <div className="tempo-year-toolbar order-0">
+      <div className="tempo-year-activity">
+        <span className="text-sm font-bold tabular-nums">{stats.activeDays}<span className="font-normal text-[var(--sub)]"> / 365 days</span></span>
+        <div className="tempo-progress-track" role="progressbar" aria-label="Days with a habit checked" aria-valuemin={0} aria-valuemax={365} aria-valuenow={stats.activeDays}><span style={{width:stats.activeDays/365*100+'%'}}/></div>
+        <span className="text-xs text-[var(--sub)]">{Math.round(stats.activeDays/365*100)}%</span>
+      </div>
+      <div className="tempo-year-actions">
+        <button type="button" onClick={() => document.getElementById('resolutions')?.scrollIntoView({block:'start'})} className="tempo-primary-action">Set a resolution <ArrowRight size={15}/></button>
+        <button type="button" onClick={()=>{setDay(clamp2027Date(today));document.getElementById('year-day-detail')?.scrollIntoView({block:'start'});}} className="tempo-secondary-action">{today.startsWith('2027-')?'Daily check-in':'Plan January 1'}</button>
       </div>
     </div>
-    <div className="order-2 xl:order-1 min-w-0 rounded-2xl border border-[var(--line)] bg-[var(--card)] p-4 sm:p-5 shadow-[var(--shadow)]">
-      <div className="flex flex-wrap justify-between items-start gap-3 mb-4">
-        <div><h2 className="text-xl font-bold">Your entire year</h2><p className="text-[13px] text-[var(--sub)] mt-1">All 365 days. Select any month to plan or record your day.</p></div>
+    <div className="order-2 xl:order-1 min-w-0 rounded-2xl border border-[var(--line)] bg-[var(--card)] p-3 sm:p-4 shadow-[var(--shadow)]">
+      <div className="flex flex-wrap justify-between items-center gap-2 mb-2">
+        <h2 className="text-base font-bold">Year overview</h2>
       </div>
       <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-[var(--sub)] mb-3" aria-label="Calendar legend">
         <span className="inline-flex items-center gap-1.5"><i className="tempo-date-dot" data-activity="habit"/> Habit checked</span>
@@ -78,7 +71,7 @@ export const AnnualCalendar: React.FC<Props> = ({profile, selectedDate, daysMap,
     <div id="year-month-detail" style={{scrollMarginTop:76}} className="order-1 xl:order-2 grid grid-cols-1 xl:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)] gap-4">
       <section className="tempo-panel rounded-2xl border border-[var(--line)] bg-[var(--card)] p-4 sm:p-5 shadow-[var(--shadow)]">
         <div className="flex justify-between items-center gap-2 mb-4">
-          <div><p className="text-[11px] font-semibold text-[var(--sub)]">{MONTHS_2027[month].quarter} · 2027</p><h3 className="text-xl font-bold">{MONTHS_2027[month].name}</h3></div>
+          <h3 className="text-lg font-bold">{MONTHS_2027[month].name} 2027</h3>
           <div className="flex gap-2">
             <button type="button" aria-label="Previous month" disabled={month===0} onClick={()=>selectMonth(month-1)} className="size-10 rounded-xl border border-[var(--line)] grid place-items-center disabled:opacity-35"><ChevronLeft size={18}/></button>
             <button type="button" aria-label="Next month" disabled={month===11} onClick={()=>selectMonth(month+1)} className="size-10 rounded-xl border border-[var(--line)] grid place-items-center disabled:opacity-35"><ChevronRight size={18}/></button>
@@ -93,8 +86,7 @@ export const AnnualCalendar: React.FC<Props> = ({profile, selectedDate, daysMap,
         </div>
       </section>
       <section id="year-day-detail" style={{scrollMarginTop:76}} className="rounded-2xl border border-[var(--line)] bg-[var(--card)] p-4 sm:p-5 shadow-[var(--shadow)] min-w-0">
-        <p className="text-[11px] uppercase tracking-widest font-bold text-[var(--sub)]">Selected day</p>
-        <h3 className="text-xl font-bold mt-1">{formatDate(day)}</h3>
+        <h3 className="text-lg font-bold">{formatDate(day)}</h3>
         <div className="flex items-center justify-between mt-5 mb-2 gap-2"><h4 className="font-bold text-sm">Daily habits <span className="font-normal text-[var(--sub)]">{checked}/{profile.habits.length}</span></h4>
           <button type="button" onClick={onEditHabits} className="inline-flex items-center gap-1 min-h-9 px-2 text-xs font-semibold rounded-lg border border-[var(--line)] hover:bg-[var(--tint)]"><Settings2 size={14}/> Edit habits</button></div>
         {future && <p className="mb-2 text-xs text-[var(--sub)]">You can plan this day now. Check off habits when the day arrives.</p>}

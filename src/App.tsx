@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import {
   activePlanDay,
+  addDays,
   blankDayLog,
   buildScheduleIcs,
   clamp,
@@ -95,6 +96,7 @@ import type { BackupSnapshot } from './lib/backupStore';
 import { exportYearProfile, readYearProfile } from './lib/yearBackup';
 import type { PlannerBackup } from './lib/yearBackup';
 import { TempoMark } from './components/Brand';
+import { WorkspaceHeader } from './components/WorkspaceHeader';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import {
   CustomExerciseModal,
@@ -978,26 +980,26 @@ function TempoWorkspace({user}: {user: UserAccountInfo | null}) {
 
       {/* Main Workspace */}
       <div className="min-w-0 flex flex-col">
-        {/* Quiet utility bar: one appearance control; account actions stay in Account & settings. */}
-        <header className="tempo-topbar sticky top-0 z-30 h-[54px] flex items-center justify-between gap-3 px-4 md:px-7 no-print">
-          <div className="flex items-center gap-2 min-w-0">
-            <span className="md:hidden"><TempoMark className="w-7 h-7"/></span>
-            <span className="tempo-header-label md:hidden">Tempo</span>
-            <span className="hidden md:inline tempo-header-label">2027 workspace</span>
-          </div>
-          <div className="tempo-appearance">
-            <span className="tempo-theme-swatch" data-theme={store.theme} aria-hidden="true"/>
-            <select aria-label="Appearance" value={store.theme} onChange={e=>handleSetTheme(e.target.value as ThemeMode)} className="tempo-theme-select">
-              <option value="light">Light</option><option value="dark">Graphite</option><option value="amoled">AMOLED</option>
-            </select>
-          </div>
-        </header>
+        <WorkspaceHeader view={view} theme={store.theme} setTheme={handleSetTheme}
+          schedule={scheduleSubTab} setSchedule={setScheduleSubTab}
+          track={trackSubTab} setTrack={setTrackSubTab}
+          date={view==='Today'||(view==='90-day plan'&&scheduleSubTab==='fitness') ? {
+            value:picked,min:activeProfile.start,max:addDays(activeProfile.start,89),
+            label:'Selected plan day',previousLabel:'Previous plan day',nextLabel:'Next plan day',
+            onChange:selectDay,onPrevious:()=>selectDay(addDays(picked,-1)),onNext:()=>selectDay(addDays(picked,1)),
+            meta:'Day '+dayPlan.dayIndex+' / 90',
+          } : view==='90-day plan'&&scheduleSubTab==='day' ? {
+            value:plannerDate,min:'2026-12-01',max:'2028-12-31',label:'Selected schedule date',
+            previousLabel:'Previous day',nextLabel:'Next day',onChange:setPlannerDate,
+            onPrevious:()=>setPlannerDate(addDays(plannerDate,-1)),onNext:()=>setPlannerDate(addDays(plannerDate,1)),
+          } : undefined}
+          onCsv={handleExportCsv} onJson={handleExportJson}/>
 
         {/* Scrollable Content */}
         <main
           id="main"
           tabIndex={-1}
-          data-view={view} className="tempo-main flex-1 outline-none"
+          data-view={view} aria-labelledby="workspace-title" className="tempo-main flex-1 outline-none"
         >
           {(!storageOk || storageMsg) && (
             <div className="mb-4 rounded-xl border border-[var(--warn)]/40 bg-[var(--warn-bg)] px-4 py-3 text-[13px] text-[var(--warn)]">
@@ -1110,7 +1112,6 @@ function TempoWorkspace({user}: {user: UserAccountInfo | null}) {
                   weightKg={Number(activeProfile.weight) || 70}
                   units={extras.units}
                   subTab={trackSubTab}
-                  onChangeSubTab={setTrackSubTab}
                   wellness={currentWellness}
                   stepGoal={extras.stepGoal}
                   calorieGoal={extras.calorieGoal}
@@ -1147,8 +1148,6 @@ function TempoWorkspace({user}: {user: UserAccountInfo | null}) {
                     setView('Today');
                     window.scrollTo(0, 0);
                   }}
-                  onExportJson={handleExportJson}
-                  onExportCsv={handleExportCsv}
                 />
               )}
 

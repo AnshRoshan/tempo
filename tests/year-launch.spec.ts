@@ -8,7 +8,7 @@ test('all 365 dates are visible and progress persists across reload',async({page
   const errors: string[]=[];page.on('pageerror',err=>errors.push(err.message));
   const cloudRequests:string[]=[];page.on('request',r=>{if(/firestore|identitytoolkit|securetoken|firebaseio/i.test(r.url()))cloudRequests.push(r.url());});
   await page.goto('/');
-  await expect(page.getByRole('heading',{name:'Make this year yours.'})).toBeVisible();
+  await expect(page.getByRole('heading',{name:'2027 planner'})).toBeVisible();
   await expect(page.locator('.tempo-mini-month')).toHaveCount(12);
   expect(await page.locator('.tempo-mini-date').evaluateAll(els=>els.filter(e=>e.textContent?.trim()).length)).toBe(365);
   await page.getByRole('button',{name:/January 2027,/}).click();
@@ -71,7 +71,7 @@ for(const width of [320,390,768,1440]){
   test(`calendar fits ${width}px in light and dark mode`, async({page},info)=>{
     await page.setViewportSize({width,height:900});
     await page.goto('/');
-    await expect(page.getByRole('heading',{name:'Make this year yours.'})).toBeVisible();
+    await expect(page.getByRole('heading',{name:'2027 planner'})).toBeVisible();
     await page.getByRole('button',{name:/January 2027,/}).click();
     expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width+1);
     if(process.env.TEMPO_SCREENSHOTS) await page.screenshot({path:info.outputPath('light.png'),fullPage:true});
@@ -86,18 +86,18 @@ for(const width of [320,390,768,1440]){
 
 test('installed web shell opens offline after initial cache and keeps year data',async({page,context})=>{
   await page.goto('/');
-  await expect(page.getByRole('heading',{name:'Make this year yours.'})).toBeVisible();
+  await expect(page.getByRole('heading',{name:'2027 planner'})).toBeVisible();
   await page.evaluate(async()=>{await navigator.serviceWorker.ready;});
   // The worker must control the document before going offline.
   await page.reload();
-  await expect(page.getByRole('heading',{name:'Make this year yours.'})).toBeVisible();
+  await expect(page.getByRole('heading',{name:'2027 planner'})).toBeVisible();
   await expect.poll(()=>page.evaluate(()=>Boolean(navigator.serviceWorker.controller))).toBe(true);
   await page.getByRole('button',{name:/December 2027,/}).click();
   await page.getByRole('button',{name:'Select 2027-12-31, today'}).click();
   await page.getByRole('button',{name:'Take a short walk',exact:true}).click();
   await context.setOffline(true);
   await page.reload();
-  await expect(page.getByRole('heading',{name:'Make this year yours.'})).toBeVisible();
+  await expect(page.getByRole('heading',{name:'2027 planner'})).toBeVisible();
   await page.getByRole('button',{name:/December 2027,/}).click();
   await page.getByRole('button',{name:'Select 2027-12-31, today'}).click();
   await expect(page.getByRole('button',{name:'Take a short walk',exact:true})).toHaveAttribute('aria-pressed','true');
@@ -111,7 +111,7 @@ test('capture generic launch screenshot', async({page})=>{
   await page.clock.setFixedTime(new Date('2027-01-01T06:30:00.000Z'));
   await page.setViewportSize({width:1440,height:1230});
   await page.goto('/');
-  await expect(page.getByRole('heading',{name:'Make this year yours.'})).toBeVisible();
+  await expect(page.getByRole('heading',{name:'2027 planner'})).toBeVisible();
   await page.evaluate(()=>document.fonts.ready);
   await page.screenshot({path:'docs/tempo-2027-preview.png',animations:'disabled'});
 });

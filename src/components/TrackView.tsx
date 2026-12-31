@@ -17,7 +17,6 @@ interface TrackViewProps {
   weightKg: number;
   units: UnitSystem;
   subTab: TrackSubTab;
-  onChangeSubTab: (tab: TrackSubTab) => void;
   wellness: DailyWellness;
   stepGoal: number;
   calorieGoal: number;
@@ -32,19 +31,11 @@ interface TrackViewProps {
   onToast: (msg: string) => void;
 }
 
-const SUB_TABS: Array<{ id: TrackSubTab; label: string; Icon: React.FC<{ className?: string }> }> = [
-  { id: 'gps', label: 'GPS & Fit', Icon: Activity },
-  { id: 'workouts', label: 'Workouts', Icon: Flame },
-  { id: 'fuel', label: 'Fuel & Water', Icon: Droplets },
-  { id: 'recovery', label: 'Recovery', Icon: Moon },
-];
-
 export const TrackView: React.FC<TrackViewProps> = ({
   picked,
   weightKg,
   units,
   subTab,
-  onChangeSubTab,
   wellness,
   stepGoal,
   calorieGoal,
@@ -58,49 +49,7 @@ export const TrackView: React.FC<TrackViewProps> = ({
   onIntervalComplete,
   onToast,
 }) => (
-  <div className="space-y-5">
-    <div className="tempo-view-intro flex flex-wrap items-end justify-between gap-4">
-      <div>
-        <p className="font-mono-num text-[11px] font-semibold tracking-[0.06em] text-[var(--sub)]">
-          All-in-one fitness hub · 2027
-        </p>
-        <h1 className="text-[30px] sm:text-[38px] font-extrabold leading-[1.08] mt-1.5">
-          Track & wellness
-        </h1>
-        <p className="text-[14px] text-[var(--sub)] mt-1">
-          GPS routes, Google Fit CSV/GPX import, HIIT timers, hydration, meals, fasting and recovery.
-        </p>
-      </div>
-    </div>
-
-    {/* Segmented sub-tabs */}
-    <div
-      role="tablist"
-      aria-label="Tracking sections"
-      className="tempo-section-tabs grid grid-cols-2 sm:grid-cols-4 gap-2 rounded-2xl border border-[var(--line)] bg-[var(--card)] p-1.5"
-    >
-      {SUB_TABS.map(({ id, label, Icon }) => {
-        const active = subTab === id;
-        return (
-          <button
-            key={id}
-            role="tab"
-            type="button"
-            aria-selected={active}
-            onClick={() => onChangeSubTab(id)}
-            className={`flex items-center justify-center gap-2 min-h-[42px] px-3 rounded-xl text-[13px] font-semibold transition whitespace-nowrap ${
-              active
-                ? 'bg-[var(--blue)] text-[var(--accent-ink)]'
-                : 'text-[var(--sub)] hover:bg-[var(--tint)] hover:text-[var(--ink)]'
-            }`}
-          >
-            <Icon className="w-4 h-4 shrink-0" />
-            <span>{label}</span>
-          </button>
-        );
-      })}
-    </div>
-
+  <div className="space-y-4">
     {subTab === 'gps' && (
       <GpsTrackerCard
         picked={picked}

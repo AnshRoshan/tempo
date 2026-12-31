@@ -11,7 +11,9 @@ for(const width of [320,390,480,768,1024,1440,1920]){
     for(const theme of ['light','dark','amoled']){
       for(const view of views){
         await page.goto('/?view='+encodeURIComponent(view));
-        await expect(page.getByRole('heading',{name:names[view],exact:true,level:1})).toBeAttached();
+        await expect(page.locator('header.tempo-page-header').getByRole('heading',{name:names[view],exact:true,level:1})).toBeVisible();
+        await expect(page.getByRole('heading',{level:1})).toHaveCount(1);
+        if(view==='Track'||view==='90-day plan') await expect(page.locator('header.tempo-page-header').getByRole('tablist')).toHaveCount(1);
         await page.getByRole('combobox',{name:'Appearance'}).selectOption(theme);
         await expect(page.locator('html')).toHaveClass(theme==='amoled'?/dark.*amoled/:theme==='dark'?/^dark$/:/^$/);
         await expect(page.getByRole('navigation',{name:'Main navigation'})).toHaveCount(1);
@@ -110,4 +112,42 @@ test('wide desktop presents the entire year without scrolling',async({page})=>{
  const box=await december.boundingBox();
  expect(box).not.toBeNull();
  expect(box!.y+box!.height).toBeLessThanOrEqual(900);
+});
+
+test('desktop contextual navigation shares a single compact header; mobile wraps',async({page})=>{
+ for(const width of [390,1024,1440,1686]){
+  await page.setViewportSize({width,height:900});
+  await page.goto('/?view=Track');
+  const header=page.locator('header.tempo-page-header');
+  await expect(header.getByRole('heading',{name:'Track & wellness',level:1})).toBeVisible();
+  const tabs=header.getByRole('tablist',{name:'Tracking sections'});
+  const h=await header.boundingBox(),t=await tabs.boundingBox(),title=await header.getByRole('heading',{level:1}).boundingBox();
+  expect(h&&t&&title).toBeTruthy();
+  if(width>=1024){expect(h!.height).toBeLessThanOrEqual(60);expect(Math.abs(t!.y-title!.y)).toBeLessThan(20);expect(t!.x).toBeGreaterThanOrEqual(title!.x+title!.width-1);const themeBox=await header.getByRole('combobox',{name:'Appearance'}).boundingBox();expect(t!.x+t!.width).toBeLessThanOrEqual(themeBox!.x+1)}
+  else {expect(t!.y).toBeGreaterThan(title!.y+title!.height);const coords=await tabs.getByRole('tab').evaluateAll(items=>items.map(i=>i.getBoundingClientRect().top));expect(new Set(coords).size).toBe(1)}
+  expect(await page.getByRole('heading',{level:1}).count()).toBe(1);
+ }
+ await page.setViewportSize({width:1440,height:900});await page.goto('/');
+ await page.getByRole('tab',{name:'Day Focus'}).click();
+ await expect(page.getByLabel('Selected schedule date')).toBeVisible();
+ expect((await page.locator('header.tempo-page-header').boundingBox())!.height).toBeLessThanOrEqual(60);
+ await page.getByRole('tab',{name:'90-Day Fitness'}).click();
+ await expect(page.getByLabel('Selected plan day')).toBeVisible();
+});
+
+test('desktop sticky header and rail occupy separate grid columns; tabs support arrows',async({page})=>{
+ await page.setViewportSize({width:1440,height:900});await page.goto('/');
+ const header=page.locator('header.tempo-page-header');
+ const rail=page.locator('.tempo-workspace-nav');
+ const before=await rail.boundingBox(),bar=await header.boundingBox();
+ expect(before!.x+before!.width).toBeLessThanOrEqual(bar!.x+1);
+ const year=page.getByRole('tab',{name:'2027 Calendar'});
+ await year.focus();await year.press('ArrowLeft');
+ await expect(page.getByRole('tab',{name:'Day Focus'})).toHaveAttribute('aria-selected','true');
+ await expect(page.getByLabel('Selected schedule date',{exact:true})).toBeVisible();
+ await page.getByRole('tab',{name:'2027 Calendar'}).click();
+ await page.evaluate(()=>window.scrollTo(0,450));
+ expect((await header.boundingBox())!.y).toBeGreaterThanOrEqual(0);
+ expect((await header.boundingBox())!.y).toBeLessThanOrEqual(2);
+ expect((await rail.boundingBox())!.x+(await rail.boundingBox())!.width).toBeLessThanOrEqual((await header.boundingBox())!.x+1);
 });

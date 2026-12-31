@@ -151,59 +151,12 @@ export const TodayView: React.FC<TodayViewProps> = ({
 
   return (
     <div>
-      {/* Title line + date stepper */}
-      <div className="tempo-view-intro flex flex-wrap items-end justify-between gap-4 mb-5">
-        <div className="min-w-0">
-          <p className="font-mono-num text-[11px] font-semibold tracking-[0.06em] text-[var(--sub)]">
-            Day {pad2(dayPlan.dayIndex)} / 90 · {formatDate(picked, { weekday: 'long', day: 'numeric', month: 'short' })}
-          </p>
-          <h1 className="text-[30px] sm:text-[38px] font-extrabold leading-[1.08] mt-1.5">
-            Daily journal
-          </h1>
-          <p className="text-[14px] text-[var(--sub)] mt-1">
-            Your session, breaks and check-in in one place.
-          </p>
-        </div>
-
-        <div className="flex items-center gap-1.5 shrink-0">
-          <button
-            type="button"
-            disabled={picked <= profile.start}
-            onClick={() => onSelectDay(addDays(picked, -1))}
-            aria-label="Previous plan day"
-            className="w-10 h-10 rounded-xl border border-[var(--line)] bg-[var(--card)] grid place-items-center hover:bg-[var(--tint)] disabled:opacity-40 disabled:cursor-not-allowed transition"
-          >
-            <ChevronLeft className="w-4 h-4" />
-          </button>
-          <label className="flex items-center border border-[var(--line)] bg-[var(--card)] px-3 min-h-[40px] rounded-xl cursor-pointer">
-            <input
-              type="date"
-              aria-label="Selected plan day"
-              min={profile.start}
-              max={planEnd}
-              value={picked}
-              onChange={(e) => e.target.value && onSelectDay(e.target.value)}
-              className="bg-transparent text-[13px] font-medium tabular-nums outline-none w-[128px]"
-            />
-          </label>
-          <button
-            type="button"
-            disabled={picked >= planEnd}
-            onClick={() => onSelectDay(addDays(picked, 1))}
-            aria-label="Next plan day"
-            className="w-10 h-10 rounded-xl border border-[var(--line)] bg-[var(--card)] grid place-items-center hover:bg-[var(--tint)] disabled:opacity-40 disabled:cursor-not-allowed transition"
-          >
-            <ChevronRight className="w-4 h-4" />
-          </button>
-        </div>
-      </div>
-
       <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.72fr)_minmax(275px,0.94fr)] gap-5 items-start">
         {/* Main Column */}
         <div className="grid grid-cols-[minmax(0,1fr)] gap-4 min-w-0">
           {/* Hero Card — harmonized tonal surface in both Light & Dark modes */}
           <div
-            className="relative overflow-hidden rounded-[20px] border border-[var(--hero-line)] text-[var(--hero-ink)] min-h-[214px] sm:min-h-[236px] flex items-center"
+            className="relative overflow-hidden rounded-[20px] border border-[var(--hero-line)] text-[var(--hero-ink)] min-h-[164px] sm:min-h-[176px] flex items-center"
             style={{ background: 'linear-gradient(120deg, var(--hero-bg) 0%, var(--hero-bg-end) 100%)' }}
           >
             <HeroTrackArt />

@@ -27,8 +27,6 @@ interface ProgressViewProps {
   activities: ActivityRecord[];
   wellnessMap: Record<string, DailyWellness>;
   onOpenDay: (dayKey: string) => void;
-  onExportJson: () => void;
-  onExportCsv: () => void;
 }
 
 export const ProgressView: React.FC<ProgressViewProps> = ({
@@ -38,8 +36,6 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
   activities,
   wellnessMap,
   onOpenDay,
-  onExportJson,
-  onExportCsv,
 }) => {
   const stats = computeProgressStats(profile);
   const streaks = computeStreaks(profile, picked);
@@ -97,40 +93,7 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
   const orm = estimateOneRepMax(Number(ormWeight), Number(ormReps));
 
   return (
-    <div className="space-y-5">
-      <div className="tempo-view-intro flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <p className="font-mono-num text-[11px] font-semibold tracking-[0.06em] text-[var(--sub)]">
-            Journal · Insights · 2027 goals
-          </p>
-          <h1 className="text-[30px] sm:text-[38px] font-extrabold leading-[1.08] mt-1.5">
-            Progress & calculators
-          </h1>
-          <p className="text-[14px] text-[var(--sub)] mt-1">
-            Real streaks, milestones, personal records, GPS totals and body-energy calculators.
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={onExportCsv}
-            className="inline-flex items-center gap-2 min-h-[40px] px-3.5 rounded-xl border border-[var(--line)] bg-[var(--card)] text-[13px] font-semibold hover:bg-[var(--tint)] transition whitespace-nowrap"
-          >
-            <FileSpreadsheet className="w-4 h-4" />
-            Export CSV
-          </button>
-          <button
-            type="button"
-            onClick={onExportJson}
-            className="inline-flex items-center gap-2 min-h-[40px] px-3.5 rounded-xl border border-[var(--line)] bg-[var(--card)] text-[13px] font-semibold hover:bg-[var(--tint)] transition whitespace-nowrap"
-          >
-            <Download className="w-4 h-4" />
-            JSON backup
-          </button>
-        </div>
-      </div>
-
+    <div className="space-y-4">
       {/* Summary metrics */}
       <div className="tempo-metric-strip grid grid-cols-2 lg:grid-cols-4">
         <div className="px-4 sm:px-5">
