@@ -1,19 +1,29 @@
 import {expect,test} from '@playwright/test';
 const views=['90-day plan','Today','Track','Progress','Field guide','Profile'] as const;
-const names:Record<typeof views[number],string>={'90-day plan':'2027 planner',Today:'Daily journal',Track:'Track & wellness',Progress:'Progress & calculators','Field guide':'Field guide',Profile:'Profile & settings'};
+const names:Record<typeof views[number],string>={'90-day plan':'2027 planner',Today:'Daily journal',Track:'Track & wellness',Progress:'Progress & calculators','Field guide':'Field guide',Profile:'Account & settings'};
 for(const width of [320,390,480,768,1024,1440,1920]){
-  test(`six views fit ${width}px in both themes`,async({page},info)=>{
+  test(`six views fit ${width}px in all three themes`,async({page},info)=>{
     await page.setViewportSize({width,height:900});
     await page.clock.setFixedTime(new Date('2027-01-01T06:30:00Z'));
     const errors:string[]=[];const external:string[]=[];
     page.on('pageerror',e=>errors.push(e.message));
     page.on('request',r=>{if(/fonts\.googleapis|fonts\.gstatic|firestore|identitytoolkit|securetoken|\/api\/library/.test(r.url()))external.push(r.url())});
-    for(const theme of ['light','dark']){
+    for(const theme of ['light','dark','amoled']){
       for(const view of views){
         await page.goto('/?view='+encodeURIComponent(view));
         await expect(page.getByRole('heading',{name:names[view],exact:true,level:1})).toBeAttached();
-        if(theme==='dark' && !(await page.locator('html').getAttribute('class'))?.includes('dark'))await page.getByRole('button',{name:'Switch to dark mode'}).click();
-        await expect(page.locator('html')).toHaveClass(theme==='dark'?/dark/:/^$/);
+        await page.getByRole('combobox',{name:'Appearance'}).selectOption(theme);
+        await expect(page.locator('html')).toHaveClass(theme==='amoled'?/dark.*amoled/:theme==='dark'?/^dark$/:/^$/);
+        await expect(page.getByRole('navigation',{name:'Main navigation'})).toHaveCount(1);
+        await expect(page.getByRole('button',{name:'Account & settings',exact:true})).toHaveCount(1);
+        await expect(page.getByRole('combobox',{name:'Appearance'})).toHaveCount(1);
+        const contrast=await page.evaluate(()=>{
+          const style=getComputedStyle(document.documentElement);
+          const pairs=[['--ink','--bg'],['--ink','--card'],['--sub','--card'],['--nav-sub','--nav'],['--blue','--nav-active'],['--accent-ink','--blue'],['--hero-ink','--hero-bg'],['--hero-sub','--hero-bg-end'],['--hero-cta-ink','--hero-cta'],['--mint-ink','--mint'],['--warn','--warn-bg']];
+          const luminance=(color:string)=>{const n=color.trim().replace('#','');const rgb=n.length===3?n.split('').map(c=>parseInt(c+c,16)):n.match(/.{2}/g)!.map(c=>parseInt(c,16));return rgb.map(x=>x/255).map(x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4).reduce((sum,x,i)=>sum+x*[.2126,.7152,.0722][i],0)};
+          return pairs.map(([a,b])=>({pair:a+'/'+b,ratio:(Math.max(luminance(style.getPropertyValue(a)),luminance(style.getPropertyValue(b)))+.05)/(Math.min(luminance(style.getPropertyValue(a)),luminance(style.getPropertyValue(b)))+.05)}));
+        });
+        for(const pair of contrast)expect(pair.ratio,theme+' '+pair.pair).toBeGreaterThanOrEqual(4.5);
         await page.evaluate(()=>document.fonts.ready);
         const layout=await page.evaluate(()=>({scroll:document.documentElement.scrollWidth,client:document.documentElement.clientWidth}));
         expect(layout.scroll,`${view} ${theme} overflow`).toBeLessThanOrEqual(layout.client+1);
@@ -72,4 +82,32 @@ test('capture generic social share preview',async({page})=>{
   <div class="calendar"><div class="calendar-top">2027 calendar <small>Jan – Dec</small></div><div class="grid">${months}</div><footer>Plan the whole year. Start with one day.</footer></div>
   </body></html>`);
   await page.screenshot({path:'public/tempo-social.png',animations:'disabled'});
+});
+
+test('appearance is singular, device-local, and persists after reload',async({page})=>{
+ await page.goto('/');
+ const appearance=page.getByRole('combobox',{name:'Appearance'});
+ await appearance.selectOption('dark');
+ await expect(page.locator('html')).toHaveClass('dark');
+ const graphite=await page.evaluate(()=>getComputedStyle(document.body).backgroundColor);
+ expect(graphite).toBe('rgb(24, 25, 27)');
+ await appearance.selectOption('amoled');
+ await expect(page.locator('html')).toHaveClass(/dark.*amoled/);
+ expect(await page.evaluate(()=>getComputedStyle(document.body).backgroundColor)).toBe('rgb(0, 0, 0)');
+ await page.reload();
+ await expect(appearance).toHaveValue('amoled');
+ await page.getByRole('button',{name:'Account & settings'}).click();
+ await expect(appearance).toHaveCount(1);
+ await expect(page.getByRole('navigation',{name:'Main navigation'})).toHaveCount(1);
+ await appearance.selectOption('light');
+ await expect(page.locator('html')).toHaveClass(/^$/);
+});
+
+test('wide desktop presents the entire year without scrolling',async({page})=>{
+ await page.setViewportSize({width:1440,height:900});
+ await page.goto('/');
+ const december=page.getByRole('button',{name:/December 2027,/});
+ const box=await december.boundingBox();
+ expect(box).not.toBeNull();
+ expect(box!.y+box!.height).toBeLessThanOrEqual(900);
 });

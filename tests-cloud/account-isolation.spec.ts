@@ -4,10 +4,10 @@ async function mockSignIn(page:Page, username:string){
   await expect(page.getByRole('heading',{name:'Signed in with Google'})).toBeVisible({timeout:45000});
 }
 async function profile(page:Page) {
- await page.getByRole('button',{name:'Profile',exact:true}).click();
+ await page.getByRole('button',{name:'Account & settings',exact:true}).click();
 }
 async function plan(page:Page) {
- await page.getByRole('button',{name:'2027 Schedule',exact:true}).click();
+ await page.getByRole('button',{name:'Planner',exact:true}).click();
 }
 async function goal(page:Page,label:string){
  await page.getByRole('button',{name:'Set a resolution'}).click();
@@ -22,6 +22,8 @@ test('guest and two Google accounts remain isolated on one browser and reload',a
  await expect(page.getByRole('button',{name:'Sign in with Google'})).toBeVisible();
  await plan(page); await goal(page,'Guest only resolution');
  await profile(page); await mockSignIn(page,'alice-'+id);
+ await page.getByRole('combobox',{name:'Appearance'}).selectOption('amoled');
+ await expect(page.locator('html')).toHaveClass(/dark.*amoled/);
  await plan(page);
  await expect(page.getByRole('slider',{name:'Progress for Guest only resolution'})).toHaveCount(0);
  await goal(page,'Alice private resolution');
@@ -29,14 +31,17 @@ test('guest and two Google accounts remain isolated on one browser and reload',a
  await page.waitForTimeout(1200);
  await page.reload();
  await expect(page.getByRole('heading',{name:'Signed in with Google'})).toBeVisible({timeout:45000});
+ await expect(page.getByRole('combobox',{name:'Appearance'})).toHaveValue('amoled');
  await plan(page);
  await expect(page.getByRole('slider',{name:'Progress for Alice private resolution'})).toBeVisible();
  await profile(page); await page.getByRole('button',{name:'Sign out',exact:true}).click();
  await expect(page.getByRole('button',{name:'Sign in with Google'})).toBeVisible();
+ await expect(page.getByRole('combobox',{name:'Appearance'})).toHaveValue('light');
  await plan(page);
  await expect(page.getByRole('slider',{name:'Progress for Guest only resolution'})).toBeVisible();
  await expect(page.getByRole('slider',{name:'Progress for Alice private resolution'})).toHaveCount(0);
  await profile(page); await mockSignIn(page,'bob-'+id);
+ await expect(page.getByRole('combobox',{name:'Appearance'})).toHaveValue('light');
  await plan(page);
  await expect(page.getByRole('slider',{name:'Progress for Alice private resolution'})).toHaveCount(0);
  await expect(page.getByRole('slider',{name:'Progress for Guest only resolution'})).toHaveCount(0);

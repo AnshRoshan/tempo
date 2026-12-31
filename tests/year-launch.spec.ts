@@ -42,7 +42,7 @@ test('all 365 dates are visible and progress persists across reload',async({page
   await page.getByRole('button',{name:'Select 2027-12-31, today'}).click();
   await expect(page.getByRole('button',{name:'Break up sitting',exact:true})).toHaveAttribute('aria-pressed','true');
 
-  await page.getByRole('button',{name:'Profile',exact:true}).click();
+  await page.getByRole('button',{name:'Account & settings',exact:true}).click();
   await expect(page.getByRole('heading',{name:'Your data, your device'})).toBeVisible();
   const downloadPromise=page.waitForEvent('download');
   await page.getByRole('button',{name:'Export JSON',exact:true}).click();
@@ -75,7 +75,7 @@ for(const width of [320,390,768,1440]){
     await page.getByRole('button',{name:/January 2027,/}).click();
     expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width+1);
     if(process.env.TEMPO_SCREENSHOTS) await page.screenshot({path:info.outputPath('light.png'),fullPage:true});
-    await page.getByRole('button',{name:'Switch to dark mode'}).click();
+    await page.getByRole('combobox',{name:'Appearance'}).selectOption('dark');
     await expect(page.locator('html')).toHaveClass(/dark/);
     expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width+1);
     if(process.env.TEMPO_SCREENSHOTS) await page.screenshot({path:info.outputPath('dark.png'),fullPage:true});

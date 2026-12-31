@@ -10,8 +10,8 @@ const app = initializeApp(emulator ? {apiKey:'demo-not-a-real-key', projectId:'d
 export const db = emulator ? getFirestore(app) : getFirestore(app, firebaseConfig.firestoreDatabaseId);
 export const auth = getAuth(app);
 if (emulator) {
-  connectAuthEmulator(auth, 'http://127.0.0.1:28999', {disableWarnings:true});
-  connectFirestoreEmulator(db, '127.0.0.1', 28080);
+  connectAuthEmulator(auth, 'http://127.0.0.1:38999', {disableWarnings:true});
+  connectFirestoreEmulator(db, '127.0.0.1', 38080);
 }
 export const googleProvider = new GoogleAuthProvider();
 googleProvider.setCustomParameters({ prompt: 'select_account' });

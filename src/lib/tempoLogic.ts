@@ -705,7 +705,7 @@ export const loadLocalState = (uid?: string): { state: LocalStoreState; ok: bool
     const active = typeof parsed.active === 'string' && Object.hasOwn(profiles, parsed.active)
       ? parsed.active
       : ids[0];
-    const theme: ThemeMode = parsed.theme === 'dark' ? 'dark' : 'light';
+    const theme: ThemeMode = parsed.theme === 'dark' || parsed.theme === 'amoled' ? parsed.theme : 'light';
     return {
       state: { version: 2, active, theme, profiles },
       ok: true,

@@ -115,7 +115,7 @@ export async function upsertUserAccount(
         email: sanitizeText(user.email, 180),
         photoURL: sanitizeText(user.photoURL, 500),
         activeProfileId: activeProfileId || 'home',
-        theme,
+        theme: theme === 'amoled' ? 'dark' : theme,
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
       });
@@ -142,7 +142,7 @@ export async function saveUserPreferences(
   const ref = doc(db, 'users', uid);
   try {
     const updateData: Record<string, unknown> = { updatedAt: serverTimestamp() };
-    if (prefs.theme) updateData.theme = prefs.theme;
+    if (prefs.theme) updateData.theme = prefs.theme === 'amoled' ? 'dark' : prefs.theme;
     if (prefs.activeProfileId) updateData.activeProfileId = prefs.activeProfileId;
     await updateDoc(ref, updateData);
   } catch (err) {
