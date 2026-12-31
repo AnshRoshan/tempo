@@ -35,7 +35,14 @@ For the Express-backed development server, use `bun run dev`. Deploy the Vite `d
 
 The public launch starts in the browser-local workspace with generic empty profiles. It is not a cloud account system; local storage is not encryption or a shared-device security boundary. Export JSON for your active dashboard, its logs, daily planner and resolutions; importing creates a new profile instead of overwriting the original. Local rolling snapshots are supplementary. GPS and wellness extras are not included in this profile export; do not rely on a browser cache as your only copy.
 
-Google/Firebase integration is an opt-in preview: configure the Firebase project, deploy and verify the supplied Firestore rules, validate authorization and account switching, then set `VITE_ENABLE_CLOUD_SYNC=true` at build time. Do not enable it for a public deployment without equivalent security testing. No live account or cross-device sync is claimed as verified here.
+Google/Firebase integration is optional: configure the Firebase project, authorize the exact production domain, deploy and verify the supplied Firestore rules, and validate authorization and account switching before setting VITE_ENABLE_CLOUD_SYNC=true at build time. No Express server is needed for Google authentication or Firestore. Guest data stays on-device unless the user explicitly copies it into their signed-in workspace. Signed-in caches and snapshots use separate per-account storage keys; these browser caches are not encrypted. Check billing before public signup.
+
+Local emulator tests (Java 21, isolated demo project, no live accounts or documents):
+
+    bun x firebase-tools@14.12.0 emulators:exec --project demo-tempo --config firebase.emulator.json --only auth,firestore "node tests/firebase-emulator.mjs"
+    bun x firebase-tools@14.12.0 emulators:exec --project demo-tempo --config firebase.emulator.json --only auth,firestore "bun x playwright test --config playwright.cloud.config.ts"
+
+Google Fit CSV import remains available; live fitness integration is not part of Google sign-in.
 
 The exercise tools are for general wellness and logging, not medical diagnosis or individualized treatment. Start with a comfortable routine and seek appropriate guidance if you have symptoms, restrictions or uncertainty.
 

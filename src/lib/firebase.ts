@@ -1,11 +1,18 @@
 import { initializeApp } from 'firebase/app';
-import { getAuth, GoogleAuthProvider } from 'firebase/auth';
-import { doc, getDocFromServer, getFirestore } from 'firebase/firestore';
+import { getAuth, GoogleAuthProvider, connectAuthEmulator } from 'firebase/auth';
+import { doc, getDocFromServer, getFirestore, connectFirestoreEmulator } from 'firebase/firestore';
 import firebaseConfig from '../../firebase-applet-config.json';
 
-const app = initializeApp(firebaseConfig);
-export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
+// Emulator mode is available only to the local Vite development server, never production.
+const emulator = import.meta.env.DEV && import.meta.env.VITE_FIREBASE_EMULATORS === 'true' &&
+  ['localhost','127.0.0.1'].includes(window.location.hostname);
+const app = initializeApp(emulator ? {apiKey:'demo-not-a-real-key', projectId:'demo-tempo', authDomain:'localhost'} : firebaseConfig);
+export const db = emulator ? getFirestore(app) : getFirestore(app, firebaseConfig.firestoreDatabaseId);
 export const auth = getAuth(app);
+if (emulator) {
+  connectAuthEmulator(auth, 'http://127.0.0.1:28999', {disableWarnings:true});
+  connectFirestoreEmulator(db, '127.0.0.1', 28080);
+}
 export const googleProvider = new GoogleAuthProvider();
 googleProvider.setCustomParameters({ prompt: 'select_account' });
 
@@ -40,25 +47,9 @@ export function handleFirestoreError(
   operationType: OperationType,
   path: string | null
 ): never {
-  const errInfo: FirestoreErrorInfo = {
-    error: error instanceof Error ? error.message : String(error),
-    authInfo: {
-      userId: auth.currentUser?.uid,
-      email: auth.currentUser?.email,
-      emailVerified: auth.currentUser?.emailVerified,
-      isAnonymous: auth.currentUser?.isAnonymous,
-      tenantId: auth.currentUser?.tenantId,
-      providerInfo:
-        auth.currentUser?.providerData?.map((provider) => ({
-          providerId: provider.providerId,
-          email: provider.email,
-        })) || [],
-    },
-    operationType,
-    path,
-  };
-  console.error('Firestore Error: ', JSON.stringify(errInfo));
-  throw new Error(JSON.stringify(errInfo));
+  const code = (error as { code?: string })?.code || 'unknown';
+  console.error('Firestore operation failed:', operationType, code);
+  throw new Error('Firestore operation failed: ' + code);
 }
 
 export async function testFirestoreConnection(): Promise<boolean> {

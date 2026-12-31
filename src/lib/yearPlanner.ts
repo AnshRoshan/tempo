@@ -1,3 +1,4 @@
+import { accountStorageKey } from './accountStorage';
 import type { TrainingProfile } from './tempoTypes';
 import { generateId, isValidDateKey, pad2, parseDate } from './tempoLogic';
 
@@ -191,9 +192,9 @@ export const defaultYearPlannerState = (): YearPlannerState => ({
   goalsByProfile: {},
 });
 
-export const loadYearPlannerState = (): YearPlannerState => {
+export const loadYearPlannerState = (uid?: string): YearPlannerState => {
   try {
-    const raw = localStorage.getItem(PLANNER_STORAGE_KEY);
+    const raw = localStorage.getItem(accountStorageKey(PLANNER_STORAGE_KEY, uid));
     if (!raw) return defaultYearPlannerState();
     const p = JSON.parse(raw) as Partial<YearPlannerState>;
     return {
@@ -207,9 +208,9 @@ export const loadYearPlannerState = (): YearPlannerState => {
   }
 };
 
-export const saveYearPlannerState = (state: YearPlannerState): boolean => {
+export const saveYearPlannerState = (state: YearPlannerState, uid?: string): boolean => {
   try {
-    localStorage.setItem(PLANNER_STORAGE_KEY, JSON.stringify(state));
+    localStorage.setItem(accountStorageKey(PLANNER_STORAGE_KEY, uid), JSON.stringify(state));
     return true;
   } catch {
     return false;

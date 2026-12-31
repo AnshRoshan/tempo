@@ -1,3 +1,4 @@
+import { accountStorageKey } from './accountStorage';
 import type { LocalStoreState } from './tempoTypes';
 import type { YearPlannerState } from './yearPlanner';
 import { todayKey } from './tempoLogic';
@@ -84,9 +85,9 @@ export function verifySnapshot(snap: BackupSnapshot): boolean {
   }
 }
 
-export function loadBackupSnapshots(): BackupSnapshot[] {
+export function loadBackupSnapshots(uid?: string): BackupSnapshot[] {
   try {
-    const raw = localStorage.getItem(BACKUP_STORAGE_KEY);
+    const raw = localStorage.getItem(accountStorageKey(BACKUP_STORAGE_KEY, uid));
     if (!raw) return [];
     const parsed = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [];
@@ -96,9 +97,9 @@ export function loadBackupSnapshots(): BackupSnapshot[] {
   }
 }
 
-export function saveBackupSnapshots(snapshots: BackupSnapshot[]): boolean {
+export function saveBackupSnapshots(snapshots: BackupSnapshot[], uid?: string): boolean {
   try {
-    localStorage.setItem(BACKUP_STORAGE_KEY, JSON.stringify(snapshots.slice(0, MAX_BACKUP_SNAPSHOTS)));
+    localStorage.setItem(accountStorageKey(BACKUP_STORAGE_KEY, uid), JSON.stringify(snapshots.slice(0, MAX_BACKUP_SNAPSHOTS)));
     return true;
   } catch {
     return false;

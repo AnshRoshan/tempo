@@ -151,11 +151,32 @@ function downloadFile(content: string, filename: string, mime: string) {
 }
 
 function TempoApp() {
-  const initialLocal = useMemo(() => loadLocalState(), []);
+  const [session, setSession] = useState<UserAccountInfo | null | undefined>(CLOUD_SYNC_ENABLED ? undefined : null);
+  useEffect(() => {
+    if (!CLOUD_SYNC_ENABLED) return;
+    let cancelled = false;
+    let unsubscribe = () => {};
+    void Promise.all([import('firebase/auth'), import('./lib/firebase')]).then(([{onAuthStateChanged}, {auth}]) => {
+      if (cancelled) return;
+      unsubscribe = onAuthStateChanged(auth, fbUser => {
+        if (cancelled) return;
+        setSession(fbUser ? {uid: fbUser.uid, displayName: fbUser.displayName || '', email: fbUser.email || '', photoURL: fbUser.photoURL || ''} : null);
+      }, () => { if (!cancelled) setSession(null); });
+    }).catch(() => { if (!cancelled) setSession(null); });
+    return () => { cancelled = true; unsubscribe(); };
+  }, []);
+  if (session === undefined) return <main className="min-h-dvh grid place-items-center bg-[var(--bg)] text-[var(--ink)]" role="status">Opening Tempo workspace...</main>;
+  // Remount on every identity change. Old async effects and dialogs cannot mutate the new account.
+  return <TempoWorkspace key={session ? 'account:' + session.uid : 'guest'} user={session} />;
+}
+
+function TempoWorkspace({user}: {user: UserAccountInfo | null}) {
+  const uid = user?.uid;
+  const initialLocal = useMemo(() => loadLocalState(uid), [uid]);
   const [store, setStore] = useState<LocalStoreState>(initialLocal.state);
-  const [extras, setExtras] = useState<ExtrasStore>(() => loadExtrasStore());
-  const [planner, setPlanner] = useState<YearPlannerState>(() => loadYearPlannerState());
-  const [backupSnapshots, setBackupSnapshots] = useState<BackupSnapshot[]>(() => loadBackupSnapshots());
+  const [extras, setExtras] = useState<ExtrasStore>(() => loadExtrasStore(uid));
+  const [planner, setPlanner] = useState<YearPlannerState>(() => loadYearPlannerState(uid));
+  const [backupSnapshots, setBackupSnapshots] = useState<BackupSnapshot[]>(() => loadBackupSnapshots(uid));
   const [pinUnlocked, setPinUnlocked] = useState(false);
   const [trackSubTab, setTrackSubTab] = useState<TrackSubTab>('gps');
   const [scheduleSubTab, setScheduleSubTab] = useState<ScheduleSubTab>('year');
@@ -164,8 +185,8 @@ function TempoApp() {
 
   const [view, setView] = useState<ViewName>(getInitialViewFromUrl);
   const [railCollapsed,setRailCollapsed]=useState(false);
-  const [user, setUser] = useState<UserAccountInfo | null>(null);
-  const [authReady, setAuthReady] = useState(false);
+  const [authReady, setAuthReady] = useState(!user);
+  const [loadError, setLoadError] = useState(false);
   const [authLoading, setAuthLoading] = useState(false);
   const [authError, setAuthError] = useState('');
   const [syncStatus, setSyncStatus] = useState('Local on this device');
@@ -218,24 +239,25 @@ function TempoApp() {
 
   // Persist local cache whenever store changes (when signed out OR as offline cache)
   useEffect(() => {
-    if (!storageOk) return;
-    const ok = saveLocalState(store);
+    if (!storageOk || !authReady) return;
+    const ok = saveLocalState(store, uid);
     if (!ok) {
       setStorageOk(false);
       setStorageMsg('Browser storage is full or unavailable. Export a backup before closing.');
     }
-  }, [store, storageOk]);
+  }, [store, storageOk, authReady, uid]);
 
   useEffect(() => {
-    saveExtrasStore(extras);
-  }, [extras]);
+    if (authReady) saveExtrasStore(extras, uid);
+  }, [extras, authReady, uid]);
 
   useEffect(() => {
-    if (!saveYearPlannerState(planner)) setStorageMsg("Could not save planner data. Export a JSON backup before closing.");
-  }, [planner]);
+    if (authReady && !saveYearPlannerState(planner, uid)) setStorageMsg("Could not save planner data. Export a JSON backup before closing.");
+  }, [planner, authReady, uid]);
 
   // Automated rolling daily snapshot (runs quietly once per day, keeps last 5)
   useEffect(() => {
+    if (!authReady) return;
     const today = todayKey();
     const alreadySavedToday = backupSnapshots.some(
       (s) => s.dateKey === today && s.label.startsWith('Auto')
@@ -244,7 +266,7 @@ function TempoApp() {
       const snap = createSnapshot(store, planner, 'Auto daily backup');
       const next = upsertRollingSnapshot(backupSnapshots, snap, true);
       setBackupSnapshots(next);
-      saveBackupSnapshots(next);
+      saveBackupSnapshots(next, uid);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -254,131 +276,65 @@ function TempoApp() {
     if (CLOUD_SYNC_ENABLED) void import('./lib/firebase').then(m => m.testFirestoreConnection());
   }, []);
 
-  // Firebase Auth listener & cloud workspace loader
+  // Load only the authenticated account. Never expose guest or another account's state.
   useEffect(() => {
-    if (!CLOUD_SYNC_ENABLED) { setAuthReady(true); return; }
+    if (!user) return;
     let cancelled = false;
-    let unsub = () => {};
-    void Promise.all([import('firebase/auth'), import('./lib/firebase')]).then(([{ onAuthStateChanged }, {auth}]) => {
-      if (cancelled) return;
-      unsub = onAuthStateChanged(auth, async (fbUser) => {
-        if (cancelled) return;
-      if (!fbUser) {
-        setUser(null);
-        setAuthReady(true);
-        setSyncStatus('Local on this device');
-        setHasLocalToUpload(false);
-        return;
-      }
-
-      const info: UserAccountInfo = {
-        uid: fbUser.uid,
-        displayName: fbUser.displayName || '',
-        email: fbUser.email || '',
-        photoURL: fbUser.photoURL || '',
-      };
-      setUser(info);
-      setAuthReady(true);
-      setSyncStatus('Syncing…');
-
+    setSyncStatus('Opening cloud workspace');
+    void (async () => {
       try {
-        await upsertUserAccount(info, store.theme, store.active);
-        const cloud = await fetchUserWorkspace(info.uid);
-        const cloudIds = Object.keys(cloud.profiles);
-
-        if (cloudIds.length > 0) {
-          const localHasMeaningful = Object.values(initialLocal.state.profiles).some((p) =>
-            Object.values(p.logs).some(isMeaningfulLog)
-          );
-          setHasLocalToUpload(localHasMeaningful);
-
-          const nextActive =
-            cloud.activeProfileId && cloud.profiles[cloud.activeProfileId]
-              ? cloud.activeProfileId
-              : cloudIds[0];
-          const nextTheme: ThemeMode = cloud.theme || store.theme;
-
-          setStore({
-            version: 2,
-            active: nextActive,
-            theme: nextTheme,
-            profiles: cloud.profiles,
-          });
-          const nextDay = activePlanDay(cloud.profiles[nextActive]);
-          setPicked(nextDay);
-          setMonthKey(`${nextDay.slice(0, 7)}-01`);
-          const [cloudExtras, cloudPlanner] = await Promise.all([
-            fetchCloudExtras(info.uid, nextActive),
-            fetchCloudPlanner(info.uid, nextActive),
-          ]);
-          setExtras((prev) => ({
-            ...prev,
-            wellnessByProfile: {
-              ...prev.wellnessByProfile,
-              [nextActive]: {
-                ...(prev.wellnessByProfile[nextActive] || {}),
-                ...cloudExtras.wellness,
-              },
-            },
-            activitiesByProfile: {
-              ...prev.activitiesByProfile,
-              [nextActive]:
-                cloudExtras.activities.length > 0
-                  ? cloudExtras.activities
-                  : prev.activitiesByProfile[nextActive] || [],
-            },
-          }));
-          setPlanner((prev) => ({
-            ...prev,
-            daysByProfile: {
-              ...prev.daysByProfile,
-              [nextActive]: {
-                ...(prev.daysByProfile[nextActive] || {}),
-                ...cloudPlanner.days,
-              },
-            },
-            goalsByProfile: {
-              ...prev.goalsByProfile,
-              [nextActive]:
-                cloudPlanner.goals.length > 0
-                  ? cloudPlanner.goals
-                  : prev.goalsByProfile[nextActive] || [],
-            },
-          }));
-          setSyncStatus('Synced to cloud');
-        } else {
-          // New Google user: seed their first cloud dashboard cleanly from local starter or fresh default
-          const seedProfile = defaultProfile({
-            id: generateId('p'),
-            name: info.displayName ? `${info.displayName.split(' ')[0]}'s plan` : 'My 90-day plan',
-            start: todayKey(),
-          });
-          await uploadProfileBundleToCloud(info.uid, seedProfile);
-          await saveUserPreferences(info.uid, { activeProfileId: seedProfile.id });
-          setStore({
-            version: 2,
-            active: seedProfile.id,
-            theme: store.theme,
-            profiles: { [seedProfile.id]: seedProfile },
-          });
-          const nextDay = activePlanDay(seedProfile);
-          setPicked(nextDay);
-          setMonthKey(`${nextDay.slice(0, 7)}-01`);
-          setHasLocalToUpload(
-            Object.values(initialLocal.state.profiles).some((p) =>
-              Object.values(p.logs).some(isMeaningfulLog)
-            )
-          );
-          setSyncStatus('Synced to cloud');
+        await upsertUserAccount(user, store.theme);
+        if (cancelled) return;
+        const cloud = await fetchUserWorkspace(user.uid);
+        if (cancelled) return;
+        if (Object.keys(cloud.profiles).length === 0) {
+          const seed = defaultProfile({ id: generateId('p'), name: 'My 90-day plan', start: todayKey() });
+          await uploadProfileBundleToCloud(user.uid, seed);
+          if (cancelled) return;
+          await saveUserPreferences(user.uid, {activeProfileId: seed.id});
+          cloud.profiles[seed.id] = seed;
+          cloud.activeProfileId = seed.id;
         }
-      } catch (err) {
-        console.error('Cloud sync failed:', err);
-        setSyncStatus('Offline · using device cache');
-        showToast('Could not reach cloud — using local copy');
+        const nextActive = cloud.activeProfileId && cloud.profiles[cloud.activeProfileId]
+          ? cloud.activeProfileId : Object.keys(cloud.profiles)[0];
+        const payloads = await Promise.all(Object.keys(cloud.profiles).map(async id =>
+          [id, await fetchCloudExtras(user.uid, id), await fetchCloudPlanner(user.uid, id)] as const));
+        if (cancelled) return;
+        if (Object.values(initialLocal.state.profiles).some(p => Object.values(p.logs).some(isMeaningfulLog)) ||
+          Object.values(planner.daysByProfile).some(days=>Object.keys(days).length > 0) ||
+          Object.values(planner.goalsByProfile).some(goals=>goals.length > 0)) {
+          const copies = upsertRollingSnapshot(loadBackupSnapshots(uid), createSnapshot(initialLocal.state, planner, 'Device copy before cloud refresh'), false);
+          saveBackupSnapshots(copies, uid);
+          setBackupSnapshots(copies);
+        }
+        setStore({version: 2, active: nextActive, theme: cloud.theme || store.theme, profiles: cloud.profiles});
+        setExtras(prev => ({...prev,
+          wellnessByProfile: Object.fromEntries(payloads.map(([id, ex]) => [id, ex.wellness])),
+          activitiesByProfile: Object.fromEntries(payloads.map(([id, ex]) => [id, ex.activities])),
+        }));
+        setPlanner(prev => ({...prev,
+          daysByProfile: Object.fromEntries(payloads.map(([id,, pl]) => [id, pl.days])),
+          goalsByProfile: Object.fromEntries(payloads.map(([id,, pl]) => [id, pl.goals])),
+        }));
+        const nextDay = activePlanDay(cloud.profiles[nextActive]);
+        setPicked(nextDay);
+        setMonthKey(nextDay.slice(0, 7) + '-01');
+        const guest = loadLocalState().state;
+        const guestPlanner = loadYearPlannerState();
+        setHasLocalToUpload(Object.values(guest.profiles).some(p =>
+          Object.values(p.logs).some(isMeaningfulLog) ||
+          Object.keys(guestPlanner.daysByProfile[p.id] || {}).length > 0 ||
+          (guestPlanner.goalsByProfile[p.id] || []).length > 0));
+        setSyncStatus('Synced to cloud');
+        setAuthReady(true);
+      } catch {
+        if (cancelled) return;
+        setLoadError(true);
+        setSyncStatus('Cloud unavailable');
       }
-    });
-    }).catch(() => { if (!cancelled) { setAuthReady(true); setSyncStatus('Cloud preview unavailable'); } });
-    return () => { cancelled = true; unsub(); };
+    })();
+    return () => { cancelled = true; };
+    // This workspace is keyed by authenticated UID, not by transient profile or theme state.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -413,86 +369,53 @@ function TempoApp() {
 
   const handleSyncNow = async () => {
     if (!user) return;
-    setSyncStatus('Syncing…');
+    if (!window.confirm('Reload the latest cloud data? Export a backup first if you have unsynced changes.')) return;
+    setSyncStatus('Syncing');
     try {
       const cloud = await fetchUserWorkspace(user.uid);
-      if (Object.keys(cloud.profiles).length > 0) {
-        setStore((prev) => ({
-          ...prev,
-          profiles: cloud.profiles,
-          active: cloud.profiles[prev.active] ? prev.active : Object.keys(cloud.profiles)[0],
-        }));
-      }
-      const [cloudExtras, cloudPlanner] = await Promise.all([
-        fetchCloudExtras(user.uid, activeProfile.id),
-        fetchCloudPlanner(user.uid, activeProfile.id),
-      ]);
-      setExtras((prev) => ({
-        ...prev,
-        wellnessByProfile: {
-          ...prev.wellnessByProfile,
-          [activeProfile.id]: {
-            ...(prev.wellnessByProfile[activeProfile.id] || {}),
-            ...cloudExtras.wellness,
-          },
-        },
-        activitiesByProfile: {
-          ...prev.activitiesByProfile,
-          [activeProfile.id]:
-            cloudExtras.activities.length > 0
-              ? cloudExtras.activities
-              : prev.activitiesByProfile[activeProfile.id] || [],
-        },
-      }));
-      setPlanner((prev) => ({
-        ...prev,
-        daysByProfile: {
-          ...prev.daysByProfile,
-          [activeProfile.id]: {
-            ...(prev.daysByProfile[activeProfile.id] || {}),
-            ...cloudPlanner.days,
-          },
-        },
-        goalsByProfile: {
-          ...prev.goalsByProfile,
-          [activeProfile.id]:
-            cloudPlanner.goals.length > 0
-              ? cloudPlanner.goals
-              : prev.goalsByProfile[activeProfile.id] || [],
-        },
-      }));
+      const ids = Object.keys(cloud.profiles);
+      if (!ids.length) throw new Error('Empty workspace');
+      const payloads = await Promise.all(ids.map(async id =>
+        [id, await fetchCloudExtras(user.uid, id), await fetchCloudPlanner(user.uid, id)] as const));
+      const active = cloud.profiles[store.active] ? store.active : ids[0];
+      setStore(prev => ({...prev, profiles:cloud.profiles, active}));
+      setExtras(prev => ({...prev, wellnessByProfile:Object.fromEntries(payloads.map(([id,x])=>[id,x.wellness])), activitiesByProfile:Object.fromEntries(payloads.map(([id,x])=>[id,x.activities]))}));
+      setPlanner(prev => ({...prev, daysByProfile:Object.fromEntries(payloads.map(([id,,x])=>[id,x.days])), goalsByProfile:Object.fromEntries(payloads.map(([id,,x])=>[id,x.goals]))}));
       setSyncStatus('Synced to cloud');
       showToast('Cloud data synced');
     } catch {
-      setSyncStatus('Offline · using device cache');
+      setSyncStatus('Cloud unavailable; local account copy retained');
       showToast('Could not reach cloud right now');
     }
   };
 
   const handleSignOut = async () => {
-    const [{signOut},{auth}] = await Promise.all([import('firebase/auth'),import('./lib/firebase')]);
-    await signOut(auth);
-    const local = loadLocalState();
-    setStore(local.state);
-    const p = local.state.profiles[local.state.active] || Object.values(local.state.profiles)[0];
-    const nextDay = activePlanDay(p);
-    setPicked(nextDay);
-    setMonthKey(`${nextDay.slice(0, 7)}-01`);
-    showToast('Signed out · switched to local workspace');
+    try {
+      const [{signOut},{auth}] = await Promise.all([import('firebase/auth'),import('./lib/firebase')]);
+      await signOut(auth);
+    } catch {
+      showToast('Sign-out did not complete. Try again.');
+    }
   };
 
   const handleUploadLocalToCloud = async () => {
-    if (!user) return;
+    if (!user || !window.confirm('Copy guest workouts, planner entries and resolutions from this browser into your signed-in account? Only do this on a device you own.')) return;
     try {
       setSyncStatus('Uploading…');
       const local = loadLocalState().state;
+      const guestPlanner = loadYearPlannerState();
       const newProfiles: Record<string, TrainingProfile> = { ...store.profiles };
       let lastId = store.active;
       for (const lp of Object.values(local.profiles)) {
-        if (!Object.values(lp.logs).some(isMeaningfulLog)) continue;
+        const days = guestPlanner.daysByProfile[lp.id] || {};
+        const goals = guestPlanner.goalsByProfile[lp.id] || [];
+        if (!Object.values(lp.logs).some(isMeaningfulLog) && !Object.keys(days).length && !goals.length) continue;
         const copyId = generateId('imp');
         const copy: TrainingProfile = { ...lp, id: copyId, name: `${lp.name} (local)` };
         await uploadProfileBundleToCloud(user.uid, copy);
+        for (const day of Object.values(days)) await saveCloudPlannerDay(user.uid, copyId, day);
+        for (const goal of goals) await saveCloudYearGoal(user.uid, copyId, goal);
+        setPlanner(prev => ({...prev, daysByProfile:{...prev.daysByProfile,[copyId]:days}, goalsByProfile:{...prev.goalsByProfile,[copyId]:goals}}));
         newProfiles[copyId] = copy;
         lastId = copyId;
       }
@@ -529,24 +452,14 @@ function TempoApp() {
       updater: (prev: DailyPlannerData) => DailyPlannerData,
       msg?: string
     ) => {
-      setPlanner((prev) => {
-        const pMap = prev.daysByProfile[activeProfile.id] || {};
-        const base = pMap[dateKey] || blankDailyPlanner(dateKey);
-        const next: DailyPlannerData = { ...updater(base), dateKey };
-        if (user) {
-          saveCloudPlannerDay(user.uid, activeProfile.id, next).catch(() => {});
-        }
-        return {
-          ...prev,
-          daysByProfile: {
-            ...prev.daysByProfile,
-            [activeProfile.id]: { ...pMap, [dateKey]: next },
-          },
-        };
-      });
+      const pMap = planner.daysByProfile[activeProfile.id] || {};
+      const next: DailyPlannerData = {...updater(pMap[dateKey] || blankDailyPlanner(dateKey)), dateKey};
+      setPlanner(prev => ({...prev, daysByProfile:{...prev.daysByProfile,
+        [activeProfile.id]:{...(prev.daysByProfile[activeProfile.id] || {}),[dateKey]:next}}}));
+      if (user) saveCloudPlannerDay(user.uid, activeProfile.id, next).catch(()=>setSyncStatus('Saved on this device; cloud write failed'));
       if (msg) showToast(msg);
     },
-    [activeProfile.id, user, showToast]
+    [activeProfile.id, user, showToast, planner.daysByProfile]
   );
 
   const handleSaveYearGoal = (goal: YearGoal) => {
@@ -592,7 +505,7 @@ function TempoApp() {
       },
     }));
     if (user) {
-      saveCloudWellness(user.uid, activeProfile.id, next).catch(() => {});
+      saveCloudWellness(user.uid, activeProfile.id, next).catch(() => setSyncStatus('Saved on this device; cloud write failed'));
     }
     if (msg) showToast(msg);
   };
@@ -612,7 +525,7 @@ function TempoApp() {
       status: prev.status || 'Complete',
     }));
     if (user) {
-      saveCloudActivity(user.uid, activeProfile.id, act).catch(() => {});
+      saveCloudActivity(user.uid, activeProfile.id, act).catch(() => setSyncStatus('Saved on this device; cloud write failed'));
     }
   };
 
@@ -625,7 +538,7 @@ function TempoApp() {
       },
     }));
     if (user) {
-      deleteCloudActivity(user.uid, activeProfile.id, id).catch(() => {});
+      deleteCloudActivity(user.uid, activeProfile.id, id).catch(() => setSyncStatus('Saved on this device; cloud write failed'));
     }
     showToast('Activity removed');
   };
@@ -637,7 +550,7 @@ function TempoApp() {
         const cur = wMap[r.dateKey] || blankWellness(r.dateKey, prev.waterGoalMl);
         wMap[r.dateKey] = { ...cur, steps: Math.max(cur.steps, r.steps) };
         if (user) {
-          saveCloudWellness(user.uid, activeProfile.id, wMap[r.dateKey]).catch(() => {});
+          saveCloudWellness(user.uid, activeProfile.id, wMap[r.dateKey]).catch(() => setSyncStatus('Saved on this device; cloud write failed'));
         }
       }
       return {
@@ -690,7 +603,7 @@ function TempoApp() {
         await uploadProfileBundleToCloud(user.uid, created);
         await saveUserPreferences(user.uid, { activeProfileId: newId });
       } catch {
-        // Offline safe
+        setSyncStatus('Saved on this device; cloud write failed');
       }
     }
     showToast(`Started “${tpl.title}” dashboard`);
@@ -780,7 +693,7 @@ function TempoApp() {
     const next: ThemeMode = store.theme === 'light' ? 'dark' : 'light';
     setStore((prev) => ({ ...prev, theme: next }));
     if (user) {
-      saveUserPreferences(user.uid, { theme: next }).catch(() => {});
+      saveUserPreferences(user.uid, { theme: next }).catch(() => setSyncStatus('Saved on this device; cloud write failed'));
     }
   };
 
@@ -794,7 +707,7 @@ function TempoApp() {
     setShowProfilesModal(false);
     window.scrollTo(0, 0);
     if (user) {
-      saveUserPreferences(user.uid, { activeProfileId: id }).catch(() => {});
+      saveUserPreferences(user.uid, { activeProfileId: id }).catch(() => setSyncStatus('Saved on this device; cloud write failed'));
     }
   };
 
@@ -849,7 +762,7 @@ function TempoApp() {
         await deleteCloudProfile(user.uid, id);
         await saveUserPreferences(user.uid, { activeProfileId: nextActive });
       } catch {
-        // Ignore offline delete error
+        setSyncStatus('Cloud deletion failed; verify before syncing');
       }
     }
     showToast('Dashboard removed');
@@ -872,7 +785,7 @@ function TempoApp() {
     }));
     setExerciseModalState(null);
     if (user) {
-      saveCloudExercise(user.uid, activeProfile.id, ex, isCreate).catch(() => {});
+      saveCloudExercise(user.uid, activeProfile.id, ex, isCreate).catch(() => setSyncStatus('Saved on this device; cloud write failed'));
     }
     showToast(isCreate ? 'Custom exercise added' : 'Exercise updated');
   };
@@ -889,7 +802,7 @@ function TempoApp() {
       },
     }));
     if (user) {
-      deleteCloudExercise(user.uid, activeProfile.id, exId).catch(() => {});
+      deleteCloudExercise(user.uid, activeProfile.id, exId).catch(() => setSyncStatus('Saved on this device; cloud write failed'));
     }
     showToast('Exercise removed');
   };
@@ -933,7 +846,7 @@ function TempoApp() {
     const snap = createSnapshot(store, planner, `Manual snapshot (${todayKey()})`);
     const next = upsertRollingSnapshot(backupSnapshots, snap, false);
     setBackupSnapshots(next);
-    saveBackupSnapshots(next);
+    saveBackupSnapshots(next, uid);
     showToast('Backup snapshot saved');
   };
 
@@ -1010,11 +923,21 @@ function TempoApp() {
         }
         await saveUserPreferences(user.uid, { activeProfileId: imported.id });
       } catch {
-        // Offline safe
+        setSyncStatus('Saved on this device; cloud write failed');
       }
     }
     showToast('Backup imported as a new dashboard');
   };
+
+  if (!authReady) {
+    return <main className="min-h-dvh grid place-items-center bg-[var(--bg)] text-[var(--ink)] p-6">
+      <section className="max-w-md bg-[var(--card)] border border-[var(--line)] rounded-2xl p-6 space-y-4">
+        <h1 className="text-xl font-bold">{loadError ? 'Cloud workspace unavailable' : 'Opening your private workspace'}</h1>
+        <p role="status" className="text-sm text-[var(--sub)]">{loadError ? 'Your guest workspace was not changed. Retry when connected, or sign out to continue locally.' : 'Loading your calendar and profiles securely.'}</p>
+        {loadError && <><button className="px-4 py-2 rounded-xl border" onClick={() => window.location.reload()}>Retry</button> <button className="px-4 py-2 rounded-xl border" onClick={handleSignOut}>Sign out</button></>}
+      </section>
+    </main>;
+  }
 
   if (extras.pinHash && extras.pinSalt && !pinUnlocked) {
     return (
@@ -1101,7 +1024,7 @@ function TempoApp() {
                 {activeProfile.name}
               </span>
               <span className="block text-[11px] text-[var(--nav-sub)] truncate">
-                {user ? 'Cloud synced' : 'Local profile'}
+                {user ? 'Google account' : 'Local profile'}
               </span>
             </span>
             <ArrowLeftRight className="tempo-profile-arrow w-4 h-4 text-[var(--nav-sub)] shrink-0" />
@@ -1129,6 +1052,9 @@ function TempoApp() {
           <div className="flex items-center gap-2 shrink-0">
             <span className="tempo-header-status hidden lg:inline-flex text-[12px] font-medium text-[var(--sub)] mr-1 whitespace-nowrap"><i aria-hidden="true"/>{syncStatus}</span>
             <PWAInstallButton variant="compact" onToast={showToast} />
+            {CLOUD_SYNC_ENABLED && !user && <button type="button" aria-label="Open Google sign-in" onClick={()=>setView('Profile')} className="inline-flex items-center gap-1.5 h-9 px-2 rounded-lg border border-[var(--line)] bg-[var(--card)] hover:bg-[var(--tint)] text-[12px] font-semibold">
+              <GoogleGMark className="w-4 h-4"/><span className="hidden sm:inline">Sign in</span>
+            </button>}
             <button
               type="button"
               onClick={handleToggleTheme}
@@ -1160,6 +1086,8 @@ function TempoApp() {
             </div>
           )}
 
+          {user && /failed|unavailable|retry pending/i.test(syncStatus) && <div role="status" className="mb-3 rounded-xl border border-[var(--warn)]/40 bg-[var(--warn-bg)] px-4 py-3 text-sm text-[var(--warn)]">{syncStatus}. Export a backup before refreshing.</div>}
+
           {CLOUD_SYNC_ENABLED && authReady && !user && view === 'Today' && (
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--line)] bg-[var(--card)] px-4 py-3 shadow-[var(--shadow)]">
               <div className="min-w-0">
@@ -1167,7 +1095,7 @@ function TempoApp() {
                   Optional Google account sync (preview)
                 </p>
                 <p className="text-[12px] text-[var(--sub)] leading-snug mt-0.5">
-                  Sign in with Google to save workouts, GPS routes, meals & goals privately across devices.
+                  Sign in to store your calendar, workouts, GPS routes, meals and goals in your Google-linked Firebase account. Guest data stays on this device unless you choose to upload it.
                 </p>
               </div>
               <button
@@ -1383,7 +1311,7 @@ function TempoApp() {
           </div>
 
           <p className="mt-10 text-center text-[11.5px] text-[var(--sub)]">
-            Tempo · 2027 life, focus & fitness scheduler · {user ? 'Synced with Google' : 'Saved on this device'}
+            Tempo · 2027 life, focus & fitness scheduler · {user ? syncStatus : 'Saved on this device'}
           </p>
         </main>
       </div>
