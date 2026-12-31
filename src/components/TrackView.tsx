@@ -59,7 +59,7 @@ export const TrackView: React.FC<TrackViewProps> = ({
   onToast,
 }) => (
   <div className="space-y-5">
-    <div className="flex flex-wrap items-end justify-between gap-4">
+    <div className="tempo-view-intro flex flex-wrap items-end justify-between gap-4">
       <div>
         <p className="font-mono-num text-[11px] font-semibold tracking-[0.06em] text-[var(--sub)]">
           All-in-one fitness hub · 2027
@@ -77,7 +77,7 @@ export const TrackView: React.FC<TrackViewProps> = ({
     <div
       role="tablist"
       aria-label="Tracking sections"
-      className="grid grid-cols-2 sm:grid-cols-4 gap-2 rounded-2xl border border-[var(--line)] bg-[var(--card)] p-1.5"
+      className="tempo-section-tabs grid grid-cols-2 sm:grid-cols-4 gap-2 rounded-2xl border border-[var(--line)] bg-[var(--card)] p-1.5"
     >
       {SUB_TABS.map(({ id, label, Icon }) => {
         const active = subTab === id;
@@ -122,7 +122,7 @@ export const TrackView: React.FC<TrackViewProps> = ({
         <IntervalTimerPanel onComplete={onIntervalComplete} />
 
         {/* New Year 2027 Goal Templates */}
-        <section className="rounded-2xl border border-[var(--line)] bg-[var(--card)] p-5 shadow-[var(--shadow)] space-y-4">
+        <section className="tempo-panel rounded-2xl border border-[var(--line)] bg-[var(--card)] p-5 shadow-[var(--shadow)] space-y-4">
           <div className="flex items-start justify-between gap-3">
             <div>
               <p className="font-mono-num text-[11px] font-semibold tracking-[0.06em] text-[var(--sub)]">

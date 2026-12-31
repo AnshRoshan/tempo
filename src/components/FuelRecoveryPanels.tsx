@@ -93,7 +93,7 @@ export const IntervalTimerPanel: React.FC<{ onComplete: (mins: number, label: st
   };
 
   return (
-    <section className="rounded-2xl border border-[var(--line)] bg-[var(--card)] p-5 shadow-[var(--shadow)] space-y-4">
+    <section className="tempo-panel rounded-2xl border border-[var(--line)] bg-[var(--card)] p-5 shadow-[var(--shadow)] space-y-4">
       <div>
         <p className="font-mono-num text-[11px] font-semibold tracking-[0.06em] text-[var(--sub)]">
           HIIT · Tabata · EMOM · Mobility
@@ -280,7 +280,7 @@ export const FuelPanel: React.FC<FuelPanelProps> = ({
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
       {/* Hydration + Intermittent Fasting */}
       <div className="grid gap-4">
-        <section className="rounded-2xl border border-[var(--line)] bg-[var(--card)] p-5 shadow-[var(--shadow)] space-y-4">
+        <section className="tempo-panel rounded-2xl border border-[var(--line)] bg-[var(--card)] p-5 shadow-[var(--shadow)] space-y-4">
           <div className="flex items-start justify-between">
             <div>
               <p className="font-mono-num text-[11px] font-semibold tracking-[0.06em] text-[var(--sub)]">
@@ -333,7 +333,7 @@ export const FuelPanel: React.FC<FuelPanelProps> = ({
         </section>
 
         {/* Fasting Timer */}
-        <section className="rounded-2xl border border-[var(--line)] bg-[var(--card)] p-5 shadow-[var(--shadow)] space-y-3">
+        <section className="tempo-panel rounded-2xl border border-[var(--line)] bg-[var(--card)] p-5 shadow-[var(--shadow)] space-y-3">
           <div className="flex items-center justify-between gap-2">
             <div>
               <p className="font-mono-num text-[11px] font-semibold tracking-[0.06em] text-[var(--sub)]">
@@ -391,7 +391,7 @@ export const FuelPanel: React.FC<FuelPanelProps> = ({
       </div>
 
       {/* Meal & Macro Logger */}
-      <section className="rounded-2xl border border-[var(--line)] bg-[var(--card)] p-5 shadow-[var(--shadow)] space-y-4">
+      <section className="tempo-panel rounded-2xl border border-[var(--line)] bg-[var(--card)] p-5 shadow-[var(--shadow)] space-y-4">
         <div className="flex items-start justify-between">
           <div>
             <p className="font-mono-num text-[11px] font-semibold tracking-[0.06em] text-[var(--sub)]">
@@ -552,7 +552,7 @@ export const RecoveryPanel: React.FC<RecoveryPanelProps> = ({ wellness, onUpdate
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
-      <section className="rounded-2xl border border-[var(--line)] bg-[var(--card)] p-5 shadow-[var(--shadow)] space-y-4">
+      <section className="tempo-panel rounded-2xl border border-[var(--line)] bg-[var(--card)] p-5 shadow-[var(--shadow)] space-y-4">
         <div className="flex items-start justify-between">
           <div>
             <p className="font-mono-num text-[11px] font-semibold tracking-[0.06em] text-[var(--sub)]">
@@ -627,7 +627,7 @@ export const RecoveryPanel: React.FC<RecoveryPanelProps> = ({ wellness, onUpdate
       </section>
 
       {/* Guided Breathing */}
-      <section className="rounded-2xl border border-[var(--line)] bg-[var(--card)] p-5 shadow-[var(--shadow)] space-y-4 text-center">
+      <section className="tempo-panel rounded-2xl border border-[var(--line)] bg-[var(--card)] p-5 shadow-[var(--shadow)] space-y-4 text-center">
         <div className="flex items-start justify-between text-left">
           <div>
             <p className="font-mono-num text-[11px] font-semibold tracking-[0.06em] text-[var(--sub)]">

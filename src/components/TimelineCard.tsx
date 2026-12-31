@@ -20,7 +20,7 @@ export const TimelineCard: React.FC<TimelineCardProps> = ({
 }) => {
   const slots = buildTimelineSlots(profile, dayPlan);
   return (
-    <section className="rounded-2xl border border-[var(--line)] bg-[var(--card)] p-5 shadow-[var(--shadow)]">
+    <section className="tempo-panel rounded-2xl border border-[var(--line)] bg-[var(--card)] p-5 shadow-[var(--shadow)]">
       <div className="flex items-start justify-between gap-3 mb-4">
         <div>
           <p className="font-mono-num text-[11px] font-semibold tracking-[0.06em] text-[var(--sub)]">

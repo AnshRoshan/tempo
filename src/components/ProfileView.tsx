@@ -143,7 +143,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
 
   return (
     <div>
-      <div className="mb-5">
+      <div className="tempo-view-intro mb-5">
         <p className="font-mono-num text-[11px] font-semibold tracking-[0.06em] text-[var(--sub)]">
           Workspace · {user ? 'Cloud synced' : 'On this device'}
         </p>
@@ -157,7 +157,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {/* Account & Google Sign-In */}
-        <section className="rounded-2xl border border-[var(--line)] bg-[var(--card)] p-5 shadow-[var(--shadow)] space-y-4">
+        <section className="tempo-panel rounded-2xl border border-[var(--line)] bg-[var(--card)] p-5 shadow-[var(--shadow)] space-y-4">
           <div className="flex items-start justify-between gap-2">
             <div>
               <p className="font-mono-num text-[11px] font-semibold tracking-[0.06em] text-[var(--sub)]">
@@ -255,7 +255,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         </section>
 
         {/* Active Profile Summary */}
-        <section className="rounded-2xl border border-[var(--line)] bg-[var(--card)] p-5 shadow-[var(--shadow)] space-y-4">
+        <section className="tempo-profile-summary rounded-2xl border border-[var(--line)] bg-[var(--card)] p-5 shadow-[var(--shadow)] space-y-4">
           <div>
             <p className="font-mono-num text-[11px] font-semibold tracking-[0.06em] text-[var(--sub)]">
               Active dashboard
@@ -301,7 +301,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         </section>
 
         {/* Daily Targets & Units */}
-        <section className="rounded-2xl border border-[var(--line)] bg-[var(--card)] p-5 shadow-[var(--shadow)] space-y-3">
+        <section className="tempo-panel rounded-2xl border border-[var(--line)] bg-[var(--card)] p-5 shadow-[var(--shadow)] space-y-3">
           <div>
             <p className="font-mono-num text-[11px] font-semibold tracking-[0.06em] text-[var(--sub)]">
               Personal targets
@@ -342,7 +342,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         </section>
 
         {/* Privacy & PIN App Lock */}
-        <section className="rounded-2xl border border-[var(--line)] bg-[var(--card)] p-5 shadow-[var(--shadow)] space-y-3">
+        <section className="tempo-panel rounded-2xl border border-[var(--line)] bg-[var(--card)] p-5 shadow-[var(--shadow)] space-y-3">
           <div className="flex items-start justify-between">
             <div>
               <p className="font-mono-num text-[11px] font-semibold tracking-[0.06em] text-[var(--sub)]">
@@ -402,7 +402,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         </section>
 
         {/* Custom Exercise Builder */}
-        <section className="rounded-2xl border border-[var(--line)] bg-[var(--card)] p-5 shadow-[var(--shadow)] md:col-span-2">
+        <section className="tempo-panel rounded-2xl border border-[var(--line)] bg-[var(--card)] p-5 shadow-[var(--shadow)] md:col-span-2">
           <div className="flex flex-wrap items-start justify-between gap-3 mb-3">
             <div>
               <p className="font-mono-num text-[11px] font-semibold tracking-[0.06em] text-[var(--sub)]">
@@ -462,7 +462,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         </section>
 
         {/* Install on Android / iPhone */}
-        <section className="rounded-2xl border border-[var(--line)] bg-[var(--card)] p-5 shadow-[var(--shadow)] space-y-4">
+        <section className="tempo-panel rounded-2xl border border-[var(--line)] bg-[var(--card)] p-5 shadow-[var(--shadow)] space-y-4">
           <div>
             <p className="font-mono-num text-[11px] font-semibold tracking-[0.06em] text-[var(--sub)]">
               Mobile app
@@ -490,7 +490,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         </section>
 
         {/* Backups & Automated Daily Snapshots */}
-        <section className="rounded-2xl border border-[var(--line)] bg-[var(--card)] p-5 shadow-[var(--shadow)] space-y-4">
+        <section className="tempo-panel rounded-2xl border border-[var(--line)] bg-[var(--card)] p-5 shadow-[var(--shadow)] space-y-4">
           <div className="flex items-start justify-between gap-2">
             <div>
               <p className="font-mono-num text-[11px] font-semibold tracking-[0.06em] text-[var(--sub)]">
@@ -569,38 +569,15 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           </div>
         </section>
 
-        {/* Phased Engineering Safeguards */}
-        <section className="rounded-2xl border border-[var(--line)] bg-[var(--card)] p-5 shadow-[var(--shadow)] space-y-3 md:col-span-2">
-          <div>
-            <p className="font-mono-num text-[11px] font-semibold tracking-[0.06em] text-[var(--sub)]">
-              Built in order · Privacy first
-            </p>
-            <h2 className="text-[20px] font-bold mt-1">Security, speed & scaling plan</h2>
+        <details className="rounded-2xl border border-[var(--line)] bg-[var(--card)] p-5 md:col-span-2">
+          <summary className="font-semibold cursor-pointer text-[var(--ink)]">About Tempo and your data</summary>
+          <div className="mt-3 space-y-2 text-[13px] text-[var(--sub)] leading-relaxed">
+            <p>Tempo is a local-first planner. Profiles, resolutions and habit logs are stored in this browser; clearing site data may erase them. Export a backup before changing devices.</p>
+            <p>Use your own device for sensitive health information. The local PIN is a visual privacy lock, not encryption. Cloud sync is an optional deployment-controlled preview.</p>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-1">
-            <div className="space-y-1">
-              <p className="text-[13px] font-bold text-[var(--ink)]">1. Secure & backed up (active)</p>
-              <p className="text-[12.5px] text-[var(--sub)] leading-relaxed">
-                Local profiles and rolling backup snapshots. Optional Firebase and Express integrations require separate deployment verification.
-              </p>
-            </div>
-            <div className="space-y-1">
-              <p className="text-[13px] font-bold text-[var(--ink)]">2. Fast daily use (active)</p>
-              <p className="text-[12.5px] text-[var(--sub)] leading-relaxed">
-                Brotli & gzip compression, parallelized cloud reads (no N+1 loops), TTL response caching with ETags, debounced search, pagination, lazy-loaded views, and skeleton loaders.
-              </p>
-            </div>
-            <div className="space-y-1">
-              <p className="text-[13px] font-bold text-[var(--ink)]">3. Ready to scale (as users grow)</p>
-              <p className="text-[12.5px] text-[var(--sub)] leading-relaxed">
-                Stateless server API with built-in TTL caching, HTTP ETags, structured JSON logs, p95 latency tracking, and circuit-breaker helpers — add shared external caching only if you outgrow a single server.
-              </p>
-            </div>
-          </div>
-        </section>
-
+        </details>
         {/* Routine & Safety */}
-        <section className="rounded-2xl border border-[var(--line)] bg-[var(--card)] p-5 shadow-[var(--shadow)] space-y-2.5 md:col-span-2">
+        <section className="tempo-panel rounded-2xl border border-[var(--line)] bg-[var(--card)] p-5 shadow-[var(--shadow)] space-y-2.5 md:col-span-2">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <p className="font-mono-num text-[11px] font-semibold tracking-[0.06em] text-[var(--sub)]">

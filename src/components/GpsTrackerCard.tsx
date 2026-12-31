@@ -301,7 +301,7 @@ export const GpsTrackerCard: React.FC<GpsTrackerCardProps> = ({
   return (
     <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.45fr)_minmax(290px,1fr)] gap-4 items-start">
       {/* Live GPS Route Tracker */}
-      <section className="rounded-2xl border border-[var(--line)] bg-[var(--card)] p-5 shadow-[var(--shadow)] space-y-4">
+      <section className="tempo-panel rounded-2xl border border-[var(--line)] bg-[var(--card)] p-5 shadow-[var(--shadow)] space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <p className="font-mono-num text-[11px] font-semibold tracking-[0.06em] text-[var(--sub)]">
@@ -505,7 +505,7 @@ export const GpsTrackerCard: React.FC<GpsTrackerCardProps> = ({
       {/* Right Column: Steps + Google Fit / Health Connect Sync + Recent Routes */}
       <div className="grid gap-4">
         {/* Daily Steps Card */}
-        <section className="rounded-2xl border border-[var(--line)] bg-[var(--card)] p-5 shadow-[var(--shadow)] space-y-3">
+        <section className="tempo-panel rounded-2xl border border-[var(--line)] bg-[var(--card)] p-5 shadow-[var(--shadow)] space-y-3">
           <div className="flex items-start justify-between gap-2">
             <div>
               <p className="font-mono-num text-[11px] font-semibold tracking-[0.06em] text-[var(--sub)]">
@@ -558,7 +558,7 @@ export const GpsTrackerCard: React.FC<GpsTrackerCardProps> = ({
         </section>
 
         {/* Google Fit & Health Connect Importer */}
-        <section className="rounded-2xl border border-[var(--line)] bg-[var(--card)] p-5 shadow-[var(--shadow)] space-y-3">
+        <section className="tempo-panel rounded-2xl border border-[var(--line)] bg-[var(--card)] p-5 shadow-[var(--shadow)] space-y-3">
           <div>
             <p className="font-mono-num text-[11px] font-semibold tracking-[0.06em] text-[var(--sub)]">
               Sync & import
@@ -592,7 +592,7 @@ export const GpsTrackerCard: React.FC<GpsTrackerCardProps> = ({
         </section>
 
         {/* Activity History */}
-        <section className="rounded-2xl border border-[var(--line)] bg-[var(--card)] p-5 shadow-[var(--shadow)] space-y-3">
+        <section className="tempo-panel rounded-2xl border border-[var(--line)] bg-[var(--card)] p-5 shadow-[var(--shadow)] space-y-3">
           <div>
             <p className="font-mono-num text-[11px] font-semibold tracking-[0.06em] text-[var(--sub)]">
               Saved sessions · {activities.length}

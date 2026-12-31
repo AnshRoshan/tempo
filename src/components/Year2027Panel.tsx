@@ -108,7 +108,7 @@ export const Year2027Panel: React.FC<Year2027PanelProps> = ({
         }} className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-[var(--line)] px-3 text-xs font-semibold bg-[var(--card)] hover:bg-[var(--tint)]"><Download size={14}/> Export year schedule (.ics)</button>
       </div>
       {/* 2027 Year Overview Strip */}
-      <div className="min-w-0 grid grid-cols-2 sm:grid-cols-5 rounded-2xl border border-[var(--line)] bg-[var(--card)] shadow-[var(--shadow)] py-4 divide-y sm:divide-y-0 sm:divide-x divide-[var(--line)]">
+      <div className="tempo-metric-strip min-w-0 grid grid-cols-2 lg:grid-cols-5">
         <div className="px-4 py-1 sm:py-0">
           <p className="font-mono-num text-[10px] font-semibold tracking-[0.05em] text-[var(--sub)]">
             Planned days
@@ -138,7 +138,7 @@ export const Year2027Panel: React.FC<Year2027PanelProps> = ({
           </p>
           <p className="text-[24px] font-bold tabular-nums mt-0.5">{overview.fitnessActiveDays2027}</p>
         </div>
-        <div className="px-4 py-1 sm:py-0 col-span-2 sm:col-span-1">
+        <div className="col-span-2 lg:col-span-1">
           <p className="font-mono-num text-[10px] font-semibold tracking-[0.05em] text-[var(--sub)]">
             Goals avg
           </p>

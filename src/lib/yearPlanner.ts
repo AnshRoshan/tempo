@@ -68,11 +68,11 @@ export const BLOCK_CATEGORY_META: Record<
 };
 
 export const PILLAR_META: Record<LifePillar, { label: string; color: string }> = {
-  fitness: { label: 'Health & Fitness', color: '#236b4a' },
-  career: { label: 'Work & Career', color: '#4a5c5f' },
-  learning: { label: 'Learning & Focus', color: '#3a6073' },
-  personal: { label: 'Life & Relationships', color: '#8c6b45' },
-  finance: { label: 'Finance & Order', color: '#176149' },
+  fitness: { label: 'Health & Fitness', color: '#237c55' },
+  career: { label: 'Work & Career', color: '#315fb4' },
+  learning: { label: 'Learning & Focus', color: '#7957b5' },
+  personal: { label: 'Life & Relationships', color: '#a56428' },
+  finance: { label: 'Finance & Order', color: '#236c8c' },
 };
 
 export const MONTHS_2027 = Array.from({ length: 12 }, (_, idx) => {

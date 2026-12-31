@@ -7,6 +7,8 @@ import {
   LineChart,
   LayoutGrid,
   Moon,
+  PanelLeftClose,
+  PanelLeftOpen,
   Sun,
   User,
 } from 'lucide-react';
@@ -161,6 +163,7 @@ function TempoApp() {
   const [storageMsg, setStorageMsg] = useState(initialLocal.error);
 
   const [view, setView] = useState<ViewName>(getInitialViewFromUrl);
+  const [railCollapsed,setRailCollapsed]=useState(false);
   const [user, setUser] = useState<UserAccountInfo | null>(null);
   const [authReady, setAuthReady] = useState(false);
   const [authLoading, setAuthLoading] = useState(false);
@@ -209,7 +212,7 @@ function TempoApp() {
     document.documentElement.classList.toggle('dark', store.theme === 'dark');
     const metaTheme = document.querySelector('meta[name="theme-color"]');
     if (metaTheme) {
-      metaTheme.setAttribute('content', store.theme === 'dark' ? '#0d1412' : '#f4f7f5');
+      metaTheme.setAttribute('content', store.theme === 'dark' ? '#161c27' : '#f2f5fa');
     }
   }, [store.theme]);
 
@@ -957,6 +960,10 @@ function TempoApp() {
       showToast('Checksum mismatch — backup may be corrupted');
       return;
     }
+    if (import.meta.env.VITE_ENABLE_SERVER_API !== 'true') {
+      showToast('Local backup checksum verified');
+      return;
+    }
     try {
       const res = await fetch('/api/backups/verify', {
         method: 'POST',
@@ -1020,7 +1027,7 @@ function TempoApp() {
   }
 
   return (
-    <div className="min-h-screen md:grid md:grid-cols-[224px_minmax(0,1fr)] bg-[var(--bg)] text-[var(--ink)]">
+    <div className="tempo-shell" data-rail={railCollapsed?'collapsed':'expanded'}>
       <a
         href="#main"
         className="fixed left-2 -top-20 focus:top-2 z-50 rounded-lg bg-[var(--card)] px-3 py-2 text-sm font-semibold shadow-lg"
@@ -1029,19 +1036,20 @@ function TempoApp() {
       </a>
 
       {/* Desktop Left Navigation Rail — married to active theme */}
-      <aside className="hidden md:flex flex-col sticky top-0 h-dvh bg-[var(--nav)] text-[var(--nav-ink)] border-r border-[var(--line)] px-4 pt-7 pb-5 overflow-y-auto no-print">
-        <div className="flex items-center gap-2.5 px-2">
+      <aside className="tempo-sidebar hidden md:flex flex-col sticky top-0 h-dvh bg-[var(--nav)] text-[var(--nav-ink)] border-r border-[var(--line)] overflow-y-auto no-print">
+        <div className="tempo-brand-row">
           <TempoMark />
-          <span className="font-display text-[23px] font-extrabold tracking-[-0.04em] text-[var(--nav-ink)]">
+          <span className="tempo-nav-label font-display text-[21px] font-extrabold tracking-[-0.03em] text-[var(--nav-ink)]">
             Tempo
           </span>
+          <button type="button" className="tempo-rail-toggle" onClick={()=>setRailCollapsed(v=>!v)} aria-label={railCollapsed?'Expand sidebar':'Collapse sidebar'} title={railCollapsed?'Expand sidebar':'Collapse sidebar'}>{railCollapsed?<PanelLeftOpen size={19}/>:<PanelLeftClose size={19}/>}</button>
         </div>
 
-        <p className="text-[11.5px] font-medium text-[var(--nav-sub)] px-3 mt-8 mb-2.5">
-          Life & Fitness 2027
+        <p className="tempo-sidebar-caption">
+          Your 2027 workspace
         </p>
 
-        <nav className="flex flex-col gap-1" aria-label="Main navigation">
+        <nav className="tempo-nav-group flex flex-col gap-1" aria-label="Main navigation">
           {NAV_ITEMS.map(({ view: v, desktopLabel, Icon }) => {
             const active = view === v;
             return (
@@ -1053,14 +1061,12 @@ function TempoApp() {
                   window.scrollTo(0, 0);
                 }}
                 aria-current={active ? 'page' : undefined}
-                className={`flex items-center gap-3 px-3 min-h-[42px] rounded-xl text-[13.5px] transition text-left whitespace-nowrap ${
-                  active
-                    ? 'bg-[var(--nav-active)] text-[var(--nav-ink)] font-semibold border border-[var(--line)] shadow-[var(--shadow)]'
-                    : 'text-[var(--nav-sub)] border border-transparent hover:bg-[var(--nav-hover)] hover:text-[var(--nav-ink)] font-medium'
-                }`}
+                aria-label={desktopLabel}
+                title={railCollapsed?desktopLabel:undefined}
+                className="tempo-nav-item"
               >
-                <Icon className={`w-[17px] h-[17px] shrink-0 ${active ? 'text-[var(--blue)]' : ''}`} />
-                <span>{desktopLabel}</span>
+                <span className="tempo-nav-icon"><Icon className="w-[19px] h-[19px] shrink-0" /></span>
+                <span className="tempo-nav-label">{desktopLabel}</span>
               </button>
             );
           })}
@@ -1072,7 +1078,7 @@ function TempoApp() {
             type="button"
             onClick={() => setShowProfilesModal(true)}
             aria-label="Switch dashboard profile"
-            className="w-full flex items-center gap-2.5 px-2 py-2 rounded-xl hover:bg-[var(--nav-hover)] transition text-left"
+            className="tempo-profile-button w-full flex items-center gap-2.5 px-2 py-2 rounded-xl hover:bg-[var(--nav-hover)] transition text-left"
           >
             {user?.photoURL ? (
               <img
@@ -1090,7 +1096,7 @@ function TempoApp() {
                 {activeProfile.name.charAt(0).toUpperCase()}
               </span>
             )}
-            <span className="min-w-0 flex-1">
+            <span className="tempo-profile-text min-w-0 flex-1">
               <span className="block text-[13px] font-semibold truncate text-[var(--nav-ink)]">
                 {activeProfile.name}
               </span>
@@ -1098,7 +1104,7 @@ function TempoApp() {
                 {user ? 'Cloud synced' : 'Local profile'}
               </span>
             </span>
-            <ArrowLeftRight className="w-4 h-4 text-[var(--nav-sub)] shrink-0" />
+            <ArrowLeftRight className="tempo-profile-arrow w-4 h-4 text-[var(--nav-sub)] shrink-0" />
           </button>
         </div>
       </aside>
@@ -1106,7 +1112,7 @@ function TempoApp() {
       {/* Main Workspace */}
       <div className="min-w-0 flex flex-col">
         {/* Top Bar (compact <=56px on mobile for 15% sticky cap) */}
-        <header className="sticky top-0 z-30 h-[56px] md:h-[64px] bg-[var(--card)]/95 backdrop-blur-md border-b border-[var(--line)] flex items-center justify-between gap-3 px-4 md:px-8 no-print">
+        <header className="tempo-topbar sticky top-0 z-30 h-[56px] md:h-[61px] flex items-center justify-between gap-3 px-4 md:px-7 no-print">
           <div className="flex items-center gap-2.5 min-w-0">
             <span className="md:hidden">
               <TempoMark className="w-7 h-7" />
@@ -1114,19 +1120,14 @@ function TempoApp() {
             <span className="md:hidden font-display font-extrabold text-[17px] tracking-[-0.04em] whitespace-nowrap">
               Tempo
             </span>
-            <span className="hidden md:inline text-[13px] text-[var(--sub)] whitespace-nowrap">
-              {activeProfile.name}
-            </span>
-            <span className="hidden md:inline text-[var(--line)]">/</span>
-            <span className="hidden md:inline text-[13.5px] font-bold whitespace-nowrap">
+
+            <span className="hidden md:inline text-[15px] font-bold whitespace-nowrap">
               {NAV_ITEMS.find((n) => n.view === view)?.desktopLabel || view}
             </span>
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
-            <span className="hidden lg:inline text-[12px] text-[var(--sub)] mr-1 whitespace-nowrap">
-              {syncStatus}
-            </span>
+            <span className="tempo-header-status hidden lg:inline-flex text-[12px] font-medium text-[var(--sub)] mr-1 whitespace-nowrap"><i aria-hidden="true"/>{syncStatus}</span>
             <PWAInstallButton variant="compact" onToast={showToast} />
             <button
               type="button"
@@ -1151,7 +1152,7 @@ function TempoApp() {
         <main
           id="main"
           tabIndex={-1}
-          className="flex-1 w-full max-w-[1400px] mx-auto px-4 md:px-8 pt-5 pb-[88px] md:pb-12 outline-none"
+          data-view={view} className="tempo-main flex-1 outline-none"
         >
           {(!storageOk || storageMsg) && (
             <div className="mb-4 rounded-xl border border-[var(--warn)]/40 bg-[var(--warn-bg)] px-4 py-3 text-[13px] text-[var(--warn)]">
@@ -1390,9 +1391,9 @@ function TempoApp() {
       {/* Android / Mobile Fixed Bottom Tab Bar (<=60px + safe area -> total sticky <=14% of 844px) */}
       <nav
         aria-label="Mobile navigation"
-        className="md:hidden fixed bottom-0 left-0 right-0 z-30 bg-[var(--card)]/95 backdrop-blur-md border-t border-[var(--line)] pb-safe no-print"
+        className="tempo-mobile-nav md:hidden fixed bottom-0 left-0 right-0 z-30 pb-safe no-print"
       >
-        <div className="grid grid-cols-6 h-[58px]">
+        <div className="grid grid-cols-6 h-[62px]">
           {NAV_ITEMS.map(({ view: v, short, Icon }) => {
             const active = view === v;
             return (
@@ -1409,7 +1410,7 @@ function TempoApp() {
                   active ? 'text-[var(--blue)]' : 'text-[var(--sub)]'
                 }`}
               >
-                <Icon className="w-[20px] h-[20px]" />
+                <span className="tempo-mobile-icon"><Icon className="w-[19px] h-[19px]" /></span>
                 <span>{short}</span>
               </button>
             );

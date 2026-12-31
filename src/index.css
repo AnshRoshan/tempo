@@ -1,115 +1,90 @@
 @import "tailwindcss";
 @custom-variant dark (&:where(.dark, .dark *));
 
-/*
- * Unified Dual-Theme Palette (Hallmark OKLCH lightness steps + Taste restraint)
- * Single anchor hue: Alpine Mineral / Forest Pine (~164deg).
- * Light and Dark modes are parallel-derived, never inverted or mixed.
- */
+/* Tempo design system. Slate neutrals, a single cobalt action color, and
+   semantic activity colors. Light mode is paper, dark mode is matte slate. */
 :root {
   color-scheme: light;
-  /* 60% Canvas & light navigation rail (married seamlessly to the page) */
-  --bg: oklch(97.2% 0.006 164);          /* ~#f4f7f5 cool mineral paper */
-  --nav: oklch(95.4% 0.008 164);         /* ~#edf2ef light rail, never a dark slab */
-  --nav-active: oklch(99.6% 0.002 164);  /* ~#fdfefd crisp active row */
-  --nav-hover: oklch(93.2% 0.009 164);   /* ~#e4ebe7 subtle hover */
-  --nav-ink: oklch(20% 0.015 164);       /* ~#14201c high-contrast nav text */
-  --nav-sub: oklch(44% 0.014 164);       /* ~#4b5c56 quiet nav metadata */
-
-  /* 30% Structural surfaces & text */
-  --card: oklch(99.4% 0.003 164);        /* ~#fcfefd elevated paper surface */
-  --tint: oklch(94.4% 0.008 164);        /* ~#e9efec muted inset surface */
-  --chip: oklch(94.0% 0.008 164);        /* ~#e7eeea */
-  --ink: oklch(19.5% 0.015 164);         /* ~#131f1b crisp charcoal-pine ink */
-  --sub: oklch(43.5% 0.014 164);         /* ~#495a54 WCAG AA >6.8:1 */
-  --line: oklch(88.8% 0.010 164);        /* ~#d5dfd9 hairline divider */
-
-  /* 10% Signal accent budget (deep calm forest pine — zero neon) */
-  --blue: oklch(41.5% 0.092 162);        /* ~#176149 primary accent */
-  --blue-hover: oklch(35.5% 0.088 162);  /* ~#104d39 */
-  --accent-ink: oklch(99% 0.003 164);    /* ~#f8fbf9 text on primary accent */
-  --pale: oklch(93.2% 0.024 162);        /* ~#deeee7 subtle accent wash */
-
-  /* Hero & focus timer surface — harmonized with light canvas */
-  --hero-bg: oklch(93.0% 0.024 164);     /* ~#ddece5 soft tonal sage-paper */
-  --hero-bg-end: oklch(96.8% 0.012 164); /* ~#f0f6f3 gentle directional wash */
-  --hero-ink: oklch(19% 0.018 164);      /* ~#111e1a */
-  --hero-sub: oklch(39% 0.018 164);      /* ~#3c5049 */
-  --hero-line: oklch(83% 0.020 164);     /* ~#c2d4cb */
-  --hero-control: oklch(99% 0.004 164);  /* ~#fafdfb */
-  --hero-cta: oklch(41.5% 0.092 162);    /* ~#176149 */
-  --hero-cta-ink: oklch(99% 0.003 164);  /* ~#f8fbf9 */
-
-  /* Brand mark & semantic aliases (zero neon lime clash) */
-  --lime: oklch(41.5% 0.092 162);
-  --lime-ink: oklch(99% 0.003 164);
-
-  /* Calm semantic statuses */
-  --mint: oklch(92.5% 0.030 158);
-  --mint-ink: oklch(32% 0.080 158);
-  --warn: oklch(46% 0.118 28);           /* ~#963b29 muted terracotta */
-  --warn-bg: oklch(94.8% 0.024 28);      /* ~#f8ebe7 */
-  --focus-ring: oklch(45% 0.095 162);    /* matches anchor hue */
-
-  /* Secondary calm mineral accents for calendar/schedule dots */
-  --dot-schedule: oklch(47% 0.068 228);  /* ~#3a6073 fjord slate */
-  --dot-fitness: oklch(45% 0.088 158);   /* ~#236b4a spruce */
-
-  --backdrop: oklch(18% 0.014 164 / 0.44);
-  --shadow: 0 1px 2px rgba(19, 31, 27, 0.04), 0 4px 16px rgba(19, 31, 27, 0.03);
-
-  --font-display: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --font-body: "DM Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Consolas, monospace;
+  --bg:#f2f5fa;
+  --nav:#fafbfe;
+  --nav-active:#e8eefc;
+  --nav-hover:#edf2f9;
+  --nav-ink:#1b2942;
+  --nav-sub:#4d5e76;
+  --card:#fff;
+  --tint:#edf1f7;
+  --chip:#e7edf6;
+  --ink:#18243a;
+  --sub:#4b5c73;
+  --line:#d8e1ee;
+  --blue:#2853b8;
+  --blue-hover:#20449e;
+  --accent-ink:#fff;
+  --pale:#e8efff;
+  --hero-bg:#e8efff;
+  --hero-bg-end:#f5f8ff;
+  --hero-ink:#152c53;
+  --hero-sub:#425879;
+  --hero-line:#ccdaf2;
+  --hero-control:#fff;
+  --hero-cta:#2853b8;
+  --hero-cta-ink:#fff;
+  --lime:#2853b8;
+  --lime-ink:#fff;
+  --mint:#e4f3e9;
+  --mint-ink:#1c633c;
+  --warn:#8b401b;
+  --warn-bg:#fff0e3;
+  --focus-ring:#2853b8;
+  --dot-schedule:#315fb4;
+  --dot-fitness:#237c55;
+  --dot-habit:#7957b5;
+  --backdrop:rgba(18,30,51,.48);
+  --shadow:0 1px 2px rgba(23,44,78,.035);
+  --radius-card:16px;
+  --radius-control:10px;
+  --font-display:"Plus Jakarta Sans Variable","Plus Jakarta Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  --font-body:"DM Sans Variable","DM Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  --font-mono:ui-monospace,SFMono-Regular,Consolas,monospace;
 }
-
 .dark {
-  color-scheme: dark;
-  /* Hallmark parallel lightness steps: Ground -> Rail -> Card -> Tint (never #000) */
-  --bg: oklch(17.5% 0.010 168);          /* ~#111917 calm deep pine-charcoal */
-  --nav: oklch(15.2% 0.010 168);         /* ~#0d1412 grounded side rail */
-  --nav-active: oklch(24.0% 0.015 168);  /* ~#1c2824 subtle lightness step */
-  --nav-hover: oklch(20.0% 0.012 168);   /* ~#15201d */
-  --nav-ink: oklch(92% 0.008 164);       /* ~#e0eae6 (never #fff) */
-  --nav-sub: oklch(67% 0.013 164);       /* ~#90a39c */
-
-  --card: oklch(21.2% 0.012 168);        /* ~#18221e +3.7% L above canvas */
-  --tint: oklch(25.6% 0.014 168);        /* ~#202d28 +4.4% L above card */
-  --chip: oklch(25.0% 0.013 168);
-  --ink: oklch(92% 0.008 164);           /* ~#e1ebe7 */
-  --sub: oklch(69% 0.013 164);           /* ~#95a8a1 WCAG AA >5.6:1 */
-  --line: oklch(30.5% 0.015 168);        /* ~#2b3a34 crisp hairline */
-
-  /* Desaturated signal accent so nothing blooms like neon on dark ground */
-  --blue: oklch(75% 0.088 162);          /* ~#76c7a9 calm alpine sage */
-  --blue-hover: oklch(81% 0.082 162);    /* ~#93d5bc */
-  --accent-ink: oklch(16.5% 0.016 164);  /* ~#0d1814 ultra-crisp dark text on accent */
-  --pale: oklch(26.8% 0.028 162);        /* ~#1d332b */
-
-  /* Hero & focus timer surface — harmonized with dark pine slate */
-  --hero-bg: oklch(23.8% 0.022 165);     /* ~#1a2b25 */
-  --hero-bg-end: oklch(21.2% 0.014 168); /* ~#18221e */
-  --hero-ink: oklch(93% 0.008 164);      /* ~#e4ede9 */
-  --hero-sub: oklch(74% 0.014 164);      /* ~#a2b5ae */
-  --hero-line: oklch(33% 0.022 165);     /* ~#2f453d */
-  --hero-control: oklch(28% 0.018 165);  /* ~#24352f */
-  --hero-cta: oklch(75% 0.088 162);      /* ~#76c7a9 */
-  --hero-cta-ink: oklch(16.5% 0.016 164);/* ~#0d1814 */
-
-  --lime: oklch(75% 0.088 162);
-  --lime-ink: oklch(16.5% 0.016 164);
-
-  --mint: oklch(26.5% 0.034 158);
-  --mint-ink: oklch(80% 0.072 158);
-  --warn: oklch(75% 0.105 28);           /* ~#e19884 */
-  --warn-bg: oklch(24.8% 0.030 28);      /* ~#2d1e1b */
-  --focus-ring: oklch(75% 0.088 162);
-
-  --dot-schedule: oklch(72% 0.068 228);  /* ~#86b4cc */
-  --dot-fitness: oklch(73% 0.086 158);   /* ~#72c49e */
-
-  --backdrop: oklch(10% 0.010 168 / 0.68);
-  --shadow: none;
+  color-scheme:dark;
+  --bg:#161c27;
+  --nav:#1b2331;
+  --nav-active:#2b3d5c;
+  --nav-hover:#253247;
+  --nav-ink:#ecf1f8;
+  --nav-sub:#a7b7ce;
+  --card:#202a3a;
+  --tint:#2a374c;
+  --chip:#2f3d54;
+  --ink:#edf2fa;
+  --sub:#b2c1d6;
+  --line:#3c4a60;
+  --blue:#a0baff;
+  --blue-hover:#b9ccff;
+  --accent-ink:#15233d;
+  --pale:#2b3c5d;
+  --hero-bg:#253957;
+  --hero-bg-end:#202a3a;
+  --hero-ink:#f0f5ff;
+  --hero-sub:#c0d0e8;
+  --hero-line:#3c5071;
+  --hero-control:#2e3a50;
+  --hero-cta:#a0baff;
+  --hero-cta-ink:#15233d;
+  --lime:#a0baff;
+  --lime-ink:#15233d;
+  --mint:#284838;
+  --mint-ink:#ade3c0;
+  --warn:#ffbd85;
+  --warn-bg:#493326;
+  --focus-ring:#b2c7ff;
+  --dot-schedule:#9db9ff;
+  --dot-fitness:#8ad6ac;
+  --dot-habit:#c0a7f3;
+  --backdrop:rgba(10,17,29,.68);
+  --shadow:none;
 }
 
 html {
@@ -141,8 +116,9 @@ h1, h2, h3, .font-display {
 }
 
 .font-mono-num {
-  font-family: var(--font-mono);
+  font-family: var(--font-body);
   font-variant-numeric: tabular-nums;
+  letter-spacing:.025em;
 }
 
 .tabular-nums {
@@ -237,22 +213,116 @@ button, a {
   }
 }
 
-/* Tempo 2027: responsive annual calendar, full-year view and daily check-ins. */
-.tempo-year-hero {background:radial-gradient(ellipse at 88% 25%, #536db5 0%, transparent 42%),linear-gradient(130deg,#142746,#263d70 65%,#364f91);box-shadow:0 7px 28px #1c33552b;}
-.tempo-year-hero::after {content:"";position:absolute;inset:0;pointer-events:none;opacity:.18;background-image:radial-gradient(#c6ddff 1px,transparent 1px);background-size:18px 18px;mask-image:linear-gradient(90deg,transparent 8%,black 100%);}
-.tempo-year-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;}
+/* Shared workspace chrome */
+::selection{background:var(--pale);color:var(--ink);}
+html{scrollbar-color:var(--line) var(--bg);}
+input,textarea{caret-color:var(--blue);}
+input::placeholder,textarea::placeholder{color:var(--sub);opacity:.83;}
+a{text-underline-offset:3px;}
+.tempo-shell{min-height:100dvh;background:var(--bg);color:var(--ink);}
+@media(min-width:768px){
+  .tempo-shell{display:grid;grid-template-columns:216px minmax(0,1fr);}
+  .tempo-shell[data-rail="collapsed"]{grid-template-columns:76px minmax(0,1fr);}
+}
+.tempo-sidebar{padding:18px 12px 14px;}
+.tempo-brand-row{display:flex;align-items:center;gap:9px;padding:0 3px;min-height:44px;}
+.tempo-rail-toggle{display:grid;place-items:center;width:32px;height:36px;border-radius:9px;color:var(--nav-sub);margin-left:auto;flex-shrink:0;}
+.tempo-rail-toggle:hover{background:var(--nav-hover);color:var(--blue);}
+.tempo-sidebar-caption{font-size:11px;font-weight:700;color:var(--nav-sub);padding:0 10px;margin:28px 0 8px;letter-spacing:.025em;}
+.tempo-nav-item{position:relative;display:flex;align-items:center;gap:11px;padding:0 11px;min-height:44px;border-radius:10px;font-size:14px;font-weight:550;color:var(--nav-sub);white-space:nowrap;text-align:left;transition:background .16s,color .16s;}
+.tempo-nav-item:hover{background:var(--nav-hover);color:var(--nav-ink);}
+.tempo-nav-item[aria-current="page"]{background:var(--nav-active);color:var(--blue);font-weight:750;}
+.tempo-nav-item[aria-current="page"]::before{content:"";position:absolute;left:0;top:10px;bottom:10px;width:3px;border-radius:0 3px 3px 0;background:var(--blue);}
+.tempo-nav-icon{display:grid;place-items:center;width:25px;height:25px;flex-shrink:0;}
+.tempo-shell[data-rail="collapsed"] .tempo-sidebar{padding:18px 9px;}
+.tempo-shell[data-rail="collapsed"] .tempo-brand-row{flex-direction:column;justify-content:center;}
+.tempo-shell[data-rail="collapsed"] .tempo-rail-toggle{margin:0;}
+.tempo-shell[data-rail="collapsed"] .tempo-nav-label,.tempo-shell[data-rail="collapsed"] .tempo-sidebar-caption,.tempo-shell[data-rail="collapsed"] .tempo-profile-text,.tempo-shell[data-rail="collapsed"] .tempo-profile-arrow{display:none;}
+.tempo-shell[data-rail="collapsed"] .tempo-nav-item{justify-content:center;padding:0;}
+.tempo-shell[data-rail="collapsed"] .tempo-nav-group{margin-top:20px;}
+.tempo-shell[data-rail="collapsed"] .tempo-profile-button{justify-content:center;padding:8px 0;}
+.tempo-topbar{background:var(--card);border-bottom:1px solid var(--line);}
+.tempo-header-status{gap:6px;align-items:center;border:1px solid var(--line);border-radius:9px;padding:5px 9px;line-height:1.4;}
+.tempo-header-status i{width:7px;height:7px;border-radius:50%;background:var(--dot-fitness);}
+.tempo-main{width:100%;max-width:1680px;margin-inline:auto;padding:18px clamp(16px,2.2vw,32px) 90px;}
+@media(min-width:768px){.tempo-main{padding-bottom:40px;}}
+.tempo-main h1:not(.sr-only){font-size:clamp(25px,2.4vw,35px);font-weight:750;letter-spacing:-.035em;line-height:1.15;}
+.tempo-main h2{letter-spacing:-.025em;}
+.tempo-view-intro{border-bottom:1px solid var(--line);padding-bottom:16px;}
+.tempo-view-intro > div > p:first-child,.tempo-view-intro > p:first-child{font-size:12px;letter-spacing:0;color:var(--blue);}
+.tempo-main .font-mono-num.text-\[10px\],.tempo-main .font-mono-num.text-\[11px\]{font-size:11.5px;}
+.tempo-panel{border-radius:var(--radius-card);}
+.tempo-section-tabs{background:var(--card);border:1px solid var(--line);border-radius:13px;position:relative;}
+.tempo-section-tabs [role="tab"]{min-width:0;border-radius:9px;min-height:44px;}
+.tempo-section-tabs [role="tab"][aria-selected="true"]{background:var(--pale);color:var(--blue);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--blue) 27%,transparent);}
+.tempo-mobile-nav{background:var(--card);border-top:1px solid var(--line);}
+.tempo-mobile-nav button .tempo-mobile-icon{width:39px;height:26px;border-radius:9px;display:grid;place-items:center;}
+.tempo-mobile-nav button[aria-current="page"] .tempo-mobile-icon{background:var(--pale);color:var(--blue);}
+.tempo-mobile-nav button[aria-current="page"]{color:var(--blue);font-weight:750;}
+.tempo-metric-strip{display:grid;gap:10px;background:transparent;border:0;padding:0;box-shadow:none;}
+.tempo-metric-strip>div{min-width:0;margin:0;padding:14px 15px;border:1px solid var(--line);border-radius:14px;background:var(--card);}
+.tempo-metric-strip>div>p:first-child{color:var(--sub);text-transform:none;font-weight:650;letter-spacing:0;}
+.tempo-metric-strip>div>p:nth-child(2){color:var(--ink);letter-spacing:-.035em;}
+.tempo-metric-strip>div:nth-child(1){background:var(--pale);border-color:color-mix(in srgb,var(--blue) 26%,var(--line));}
+.tempo-metric-strip>div:nth-child(1)>p:nth-child(2){color:var(--blue);}
+.tempo-metric-strip>div:nth-child(2) svg{color:var(--dot-habit);}
+.tempo-metric-strip>div:nth-child(3) svg{color:var(--dot-fitness);}
+.tempo-guide-grid{display:grid;grid-template-columns:1fr;gap:10px;}
+@media(min-width:1050px){.tempo-guide-grid{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;}}
+.tempo-guide-card{border:1px solid var(--line);border-radius:12px;padding:13px;background:var(--card);transition:border-color .15s,background .15s;}
+.tempo-guide-card:hover{border-color:var(--blue);}
+.tempo-guide-card[open]{background:var(--bg);}
+.tempo-guide-category{display:inline-flex;align-items:center;border-radius:6px;background:var(--pale);color:var(--blue);font-size:11px;font-weight:700;padding:2px 7px;}
+.tempo-guide-card[data-category="movement"] .tempo-guide-category{background:var(--mint);color:var(--mint-ink);}
+.tempo-guide-card[data-category="fuel"] .tempo-guide-category{background:var(--warn-bg);color:var(--warn);}
+.tempo-guide-card summary::-webkit-details-marker{display:none;}
+.tempo-profile-summary{background:var(--pale);border-color:color-mix(in srgb,var(--blue) 24%,var(--line));}
+.tempo-wellness-pulse>div,.tempo-wellness-pulse>button{border-radius:12px;min-height:76px;}
+.tempo-wellness-pulse>div svg,.tempo-wellness-pulse>button svg{width:17px;height:17px;}
+.tempo-wellness-pulse>button:nth-child(1){background:var(--mint);border-color:color-mix(in srgb,var(--dot-fitness) 24%,var(--line));}
+.tempo-chart-empty{display:grid;place-items:center;text-align:center;min-height:115px;background:var(--tint);border-radius:12px;margin-top:16px;padding:16px;}
+/* Year workspace: calendar takes precedence over decoration. */
+.tempo-year-hero{background:var(--hero-bg);background:linear-gradient(118deg,var(--hero-bg-end),var(--hero-bg));border:1px solid var(--hero-line);color:var(--hero-ink);border-radius:18px;}
+.tempo-year-hero .tempo-year-headline{font-size:clamp(27px,3vw,42px);letter-spacing:-.035em;line-height:1.12;font-weight:760;}
+.tempo-year-hero .tempo-year-copy{color:var(--hero-sub);max-width:52ch;line-height:1.5;}
+.tempo-year-progress{min-width:200px;padding:14px 16px;border-radius:12px;border:1px solid var(--hero-line);background:var(--hero-control);}
+.tempo-year-progress .tempo-progress-track{height:6px;border-radius:6px;overflow:hidden;background:var(--tint);}
+.tempo-year-progress .tempo-progress-track span{display:block;height:100%;background:var(--blue);transition:width .2s;}
+.tempo-year-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;}
 @media(min-width:620px){.tempo-year-grid{grid-template-columns:repeat(3,minmax(0,1fr));}}
-@media(min-width:1180px){.tempo-year-grid{grid-template-columns:repeat(4,minmax(0,1fr));}}
-.tempo-mini-month {padding:9px;min-width:0;text-align:left;border:1px solid var(--line);border-radius:14px;background:var(--card);transition:background .15s,border-color .15s;}
+@media(min-width:1160px){.tempo-year-grid{grid-template-columns:repeat(4,minmax(0,1fr));}}
+.tempo-mini-month{padding:10px;min-width:0;text-align:left;border:1px solid var(--line);border-radius:12px;background:var(--card);transition:background .15s,border-color .15s;}
 .tempo-mini-month:hover,.tempo-mini-month.active{background:var(--pale);border-color:var(--blue);}
-.tempo-mini-date{min-width:0;min-height:17px;font-size:9.5px;line-height:17px;border-radius:3px;font-variant-numeric:tabular-nums;color:var(--sub);}
-.tempo-mini-date.selected{outline:1px solid var(--blue);color:var(--ink);font-weight:800;}
-.tempo-mini-date[data-activity="habit"],.tempo-date-dot[data-activity="habit"]{background:#7d70cb;color:white;}
+.tempo-mini-month .tempo-month-quarter{border-radius:5px;padding:2px 6px;background:var(--tint);color:var(--sub);font-size:10px;font-weight:650;}
+.tempo-mini-month.active .tempo-month-quarter{background:var(--card);color:var(--blue);}
+.tempo-mini-date{min-width:0;min-height:17px;font-size:11px;line-height:17px;border-radius:4px;font-variant-numeric:tabular-nums;color:var(--sub);}
+.tempo-mini-date.selected{outline:1px solid var(--blue);background:var(--blue);color:var(--accent-ink);font-weight:750;}
+.tempo-mini-date[data-activity="habit"],.tempo-date-dot[data-activity="habit"]{background:var(--dot-habit);color:white;}
 .tempo-mini-date[data-activity="fitness"],.tempo-date-dot[data-activity="fitness"]{background:var(--dot-fitness);color:white;}
 .tempo-mini-date[data-activity="planned"],.tempo-date-dot[data-activity="planned"]{background:var(--dot-schedule);color:white;}
+.dark .tempo-mini-date[data-activity]:not([data-activity=""]){color:#15233d;}
 .tempo-date-dot{display:inline-block;width:7px;height:7px;flex-shrink:0;border-radius:100%;background:transparent;}
-.tempo-day-cell{min-height:44px;min-width:0;border:1px solid var(--line);border-radius:11px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:13px;background:var(--card);}
-.tempo-day-cell:hover,.tempo-day-cell.selected{border-color:var(--blue);background:var(--pale);font-weight:700;}
+.tempo-day-cell{min-height:44px;min-width:0;border:1px solid var(--line);border-radius:9px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:14px;font-weight:600;background:var(--card);}
+.tempo-day-cell:hover,.tempo-day-cell.selected{border-color:var(--blue);background:var(--pale);font-weight:750;color:var(--blue);}
 .tempo-day-cell.today{box-shadow:inset 0 0 0 1px var(--blue);}
-@media(max-width:350px){.tempo-mini-month{padding:6px;}.tempo-mini-date{font-size:8.5px;}}
-@media(prefers-reduced-motion:reduce){.tempo-mini-month {transition:none;}}
+.tempo-habit-button[aria-pressed="true"]{background:var(--mint);border-color:color-mix(in srgb,var(--dot-fitness) 35%,var(--line));}
+@media(max-width:767px){
+  .tempo-main{padding-top:14px;}
+  .tempo-year-progress{min-width:0;padding:12px;}
+  .tempo-metric-strip>div{padding:11px 10px;}
+  .tempo-mini-month{padding:8px;}
+  .tempo-mini-date{font-size:10px;}
+  .tempo-view-intro{padding-bottom:12px;}
+  .tempo-main .tempo-panel{padding:14px;}
+}
+@media(max-width:350px){.tempo-mini-month{padding:6px;}.tempo-mini-date{font-size:9px;}}
+@media(prefers-reduced-motion:reduce){.tempo-mini-month,.tempo-year-progress .tempo-progress-track span{transition:none;}}
+
+@media(max-width:380px){
+ .tempo-main{padding-inline:12px;}
+ .tempo-main[data-view="Today"] .tempo-metric-strip>div{padding:10px 7px;}
+ .tempo-main[data-view="Today"] .tempo-metric-strip>div>p:nth-child(2){font-size:20px;}
+ .tempo-main[data-view="Today"] .tempo-metric-strip>div>p:nth-child(2)>span{display:block;font-size:11px;line-height:1.2;}
+ .tempo-main[data-view="Today"] .tempo-wellness-pulse>div,.tempo-main[data-view="Today"] .tempo-wellness-pulse>button{padding-inline:9px;min-width:0;}
+ .tempo-main[data-view="Today"] button{max-width:100%;}
+}

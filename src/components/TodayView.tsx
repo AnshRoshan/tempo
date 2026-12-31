@@ -152,7 +152,7 @@ export const TodayView: React.FC<TodayViewProps> = ({
   return (
     <div>
       {/* Title line + date stepper */}
-      <div className="flex flex-wrap items-end justify-between gap-4 mb-5">
+      <div className="tempo-view-intro flex flex-wrap items-end justify-between gap-4 mb-5">
         <div className="min-w-0">
           <p className="font-mono-num text-[11px] font-semibold tracking-[0.06em] text-[var(--sub)]">
             Day {pad2(dayPlan.dayIndex)} / 90 · {formatDate(picked, { weekday: 'long', day: 'numeric', month: 'short' })}
@@ -200,7 +200,7 @@ export const TodayView: React.FC<TodayViewProps> = ({
 
       <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.72fr)_minmax(275px,0.94fr)] gap-5 items-start">
         {/* Main Column */}
-        <div className="grid gap-4 min-w-0">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-4 min-w-0">
           {/* Hero Card — harmonized tonal surface in both Light & Dark modes */}
           <div
             className="relative overflow-hidden rounded-[20px] border border-[var(--hero-line)] text-[var(--hero-ink)] min-h-[214px] sm:min-h-[236px] flex items-center"
@@ -211,11 +211,11 @@ export const TodayView: React.FC<TodayViewProps> = ({
               className="absolute inset-0 z-0 pointer-events-none"
               style={{ background: 'linear-gradient(90deg, var(--hero-bg) 28%, transparent 88%)' }}
             />
-            <div className="relative z-10 w-[82%] sm:w-[68%] p-6 sm:p-7">
+            <div className="relative z-10 w-full sm:w-[72%] p-5 sm:p-6">
               <p className="font-mono-num text-[11px] font-semibold tracking-[0.04em] text-[var(--blue)]">
                 New Year 2027 · Phase {PHASES[dayPlan.phaseIndex].num} · {PHASES[dayPlan.phaseIndex].title}
               </p>
-              <h2 className="text-[32px] sm:text-[42px] font-extrabold leading-[1.03] tracking-[-0.04em] whitespace-pre-line mt-2.5 mb-2 text-[var(--hero-ink)]">
+              <h2 className="text-[29px] sm:text-[38px] font-extrabold leading-[1.08] tracking-[-0.035em] whitespace-pre-line mt-2.5 mb-2 text-[var(--hero-ink)]">
                 {heroTitle}
               </h2>
               <p className="text-[13.5px] text-[var(--hero-sub)] max-w-[380px] leading-relaxed">
@@ -238,7 +238,7 @@ export const TodayView: React.FC<TodayViewProps> = ({
           </div>
 
           {/* 3-Metric Strip */}
-          <div className="grid grid-cols-3 rounded-2xl border border-[var(--line)] bg-[var(--card)] shadow-[var(--shadow)] py-4 divide-x divide-[var(--line)]">
+          <div className="tempo-metric-strip grid grid-cols-3">
             <div className="px-4 sm:px-5 min-w-0">
               <p className="font-mono-num text-[10px] font-semibold tracking-[0.05em] text-[var(--sub)] truncate">
                 Plan day
@@ -269,7 +269,7 @@ export const TodayView: React.FC<TodayViewProps> = ({
           </div>
 
           {/* Daily Wellness Pulse Strip (links directly to Track hub) */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+          <div className="tempo-wellness-pulse grid grid-cols-2 sm:grid-cols-4 gap-2.5">
             <button
               type="button"
               onClick={() => onOpenTrackTab('gps')}
@@ -358,7 +358,7 @@ export const TodayView: React.FC<TodayViewProps> = ({
             const topTasks = plannerDay.tasks.filter((t) => t.isTop3).slice(0, 3);
             const fallbackTasks = topTasks.length > 0 ? topTasks : plannerDay.tasks.slice(0, 3);
             return (
-              <section className="rounded-2xl border border-[var(--line)] bg-[var(--card)] p-4 sm:p-5 shadow-[var(--shadow)] space-y-3">
+              <section className="tempo-panel rounded-2xl border border-[var(--line)] bg-[var(--card)] p-4 sm:p-5 shadow-[var(--shadow)] space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <p className="font-mono-num text-[10.5px] font-semibold tracking-[0.06em] text-[var(--sub)]">

@@ -98,7 +98,7 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-end justify-between gap-4">
+      <div className="tempo-view-intro flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="font-mono-num text-[11px] font-semibold tracking-[0.06em] text-[var(--sub)]">
             Journal · Insights · 2027 goals
@@ -132,7 +132,7 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
       </div>
 
       {/* Summary metrics */}
-      <div className="grid grid-cols-2 md:grid-cols-4 rounded-2xl border border-[var(--line)] bg-[var(--card)] shadow-[var(--shadow)] py-4 divide-x divide-[var(--line)]">
+      <div className="tempo-metric-strip grid grid-cols-2 lg:grid-cols-4">
         <div className="px-4 sm:px-5">
           <p className="font-mono-num text-[10px] font-semibold tracking-[0.05em] text-[var(--sub)]">
             Days logged
@@ -169,7 +169,7 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {/* 7-day bar chart */}
-        <section className="rounded-2xl border border-[var(--line)] bg-[var(--card)] p-5 shadow-[var(--shadow)]">
+        <section className="tempo-panel rounded-2xl border border-[var(--line)] bg-[var(--card)] p-5 shadow-[var(--shadow)]">
           <p className="font-mono-num text-[11px] font-semibold tracking-[0.06em] text-[var(--sub)]">
             Last 7 days
           </p>
@@ -178,7 +178,7 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
             Strength + walking minutes through {formatDate(picked)}. ({stats.totalMinutes} total · avg {stats.avgMinutes} min/day)
           </p>
 
-          <div className="h-[140px] flex items-end gap-2 sm:gap-3 mt-5 pt-2">
+          {sevenDays.every(d=>d.minutes===0) ? <div className="tempo-chart-empty"><div><p className="font-bold text-[var(--ink)]">Your first check-in starts this chart.</p><p className="text-[13px] text-[var(--sub)] mt-1">Record a walk or workout to see your activity here.</p><button type="button" className="mt-3 px-3 min-h-10 rounded-lg border border-[var(--line)] bg-[var(--card)] text-sm font-semibold text-[var(--blue)]" onClick={()=>onOpenDay(picked)}>Open journal</button></div></div> : <div className="h-[140px] flex items-end gap-2 sm:gap-3 mt-5 pt-2">
             {sevenDays.map((d) => {
               const barPct = Math.max(4, Math.round((d.minutes / peak) * 100));
               return (
@@ -204,11 +204,11 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
                 </button>
               );
             })}
-          </div>
+          </div>}
         </section>
 
         {/* 90-day overview grid */}
-        <section className="rounded-2xl border border-[var(--line)] bg-[var(--card)] p-5 shadow-[var(--shadow)]">
+        <section className="tempo-panel rounded-2xl border border-[var(--line)] bg-[var(--card)] p-5 shadow-[var(--shadow)]">
           <p className="font-mono-num text-[11px] font-semibold tracking-[0.06em] text-[var(--sub)]">
             90-day overview
           </p>
@@ -247,7 +247,7 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
         </section>
 
         {/* Milestone Badges */}
-        <section className="rounded-2xl border border-[var(--line)] bg-[var(--card)] p-5 shadow-[var(--shadow)] md:col-span-2">
+        <section className="tempo-panel rounded-2xl border border-[var(--line)] bg-[var(--card)] p-5 shadow-[var(--shadow)] md:col-span-2">
           <div className="flex items-start justify-between gap-2 mb-4">
             <div>
               <p className="font-mono-num text-[11px] font-semibold tracking-[0.06em] text-[var(--sub)]">
@@ -278,7 +278,7 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
         </section>
 
         {/* Personal Records */}
-        <section className="rounded-2xl border border-[var(--line)] bg-[var(--card)] p-5 shadow-[var(--shadow)]">
+        <section className="tempo-panel rounded-2xl border border-[var(--line)] bg-[var(--card)] p-5 shadow-[var(--shadow)]">
           <div className="flex items-start justify-between mb-3">
             <div>
               <p className="font-mono-num text-[11px] font-semibold tracking-[0.06em] text-[var(--sub)]">
@@ -307,7 +307,7 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
         </section>
 
         {/* Optional Measurements */}
-        <section className="rounded-2xl border border-[var(--line)] bg-[var(--card)] p-5 shadow-[var(--shadow)]">
+        <section className="tempo-panel rounded-2xl border border-[var(--line)] bg-[var(--card)] p-5 shadow-[var(--shadow)]">
           <p className="font-mono-num text-[11px] font-semibold tracking-[0.06em] text-[var(--sub)]">
             Optional
           </p>
@@ -340,7 +340,7 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
         </section>
 
         {/* Calculators: BMI, BMR/TDEE, Heart Rate Zones, 1RM */}
-        <section className="rounded-2xl border border-[var(--line)] bg-[var(--card)] p-5 shadow-[var(--shadow)] md:col-span-2 space-y-4">
+        <section className="tempo-panel rounded-2xl border border-[var(--line)] bg-[var(--card)] p-5 shadow-[var(--shadow)] md:col-span-2 space-y-4">
           <div className="flex items-start justify-between gap-2">
             <div>
               <p className="font-mono-num text-[11px] font-semibold tracking-[0.06em] text-[var(--sub)]">
@@ -439,7 +439,7 @@ export const ProgressView: React.FC<ProgressViewProps> = ({
         </section>
 
         {/* Recent History */}
-        <section className="rounded-2xl border border-[var(--line)] bg-[var(--card)] p-5 shadow-[var(--shadow)] md:col-span-2">
+        <section className="tempo-panel rounded-2xl border border-[var(--line)] bg-[var(--card)] p-5 shadow-[var(--shadow)] md:col-span-2">
           <p className="font-mono-num text-[11px] font-semibold tracking-[0.06em] text-[var(--sub)]">
             Journal history
           </p>
