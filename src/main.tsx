@@ -1,6 +1,8 @@
 import { createRoot } from 'react-dom/client';
 import { registerSW } from 'virtual:pwa-register';
 import App from './App.tsx';
+import '@fontsource-variable/dm-sans';
+import '@fontsource-variable/plus-jakarta-sans';
 import './index.css';
 
 if (import.meta.env.PROD) {

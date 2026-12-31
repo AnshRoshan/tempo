@@ -163,7 +163,7 @@ export const PlanView: React.FC<PlanViewProps> = ({
       <div
         role="tablist"
         aria-label="Schedule sections"
-        className="grid grid-cols-3 gap-1.5 sm:gap-2 rounded-2xl border border-[var(--line)] bg-[var(--card)] p-1.5 min-w-0"
+        className="tempo-section-tabs grid grid-cols-3 gap-1.5 sm:gap-2 rounded-2xl border border-[var(--line)] bg-[var(--card)] p-1.5 min-w-0"
       >
         {SCHEDULE_TABS.map(({ id, label, mobileLabel, Icon }) => {
           const active = subTab === id;
@@ -223,7 +223,7 @@ export const PlanView: React.FC<PlanViewProps> = ({
       {subTab === 'fitness' && (
         <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.72fr)_minmax(275px,0.94fr)] gap-5 items-start">
           <div className="grid gap-4 min-w-0">
-            <section className="rounded-2xl border border-[var(--line)] bg-[var(--card)] p-5 shadow-[var(--shadow)]">
+            <section className="tempo-panel rounded-2xl border border-[var(--line)] bg-[var(--card)] p-5 shadow-[var(--shadow)]">
               <div className="flex items-start justify-between gap-3 mb-4">
                 <div>
                   <p className="font-mono-num text-[11px] font-semibold tracking-[0.06em] text-[var(--sub)]">
@@ -267,7 +267,7 @@ export const PlanView: React.FC<PlanViewProps> = ({
               </div>
             </section>
 
-            <section className="rounded-2xl border border-[var(--line)] bg-[var(--card)] p-5 shadow-[var(--shadow)]">
+            <section className="tempo-panel rounded-2xl border border-[var(--line)] bg-[var(--card)] p-5 shadow-[var(--shadow)]">
               <p className="font-mono-num text-[11px] font-semibold tracking-[0.06em] text-[var(--sub)]">
                 Next seven days
               </p>
@@ -303,7 +303,7 @@ export const PlanView: React.FC<PlanViewProps> = ({
               onSelectDay={onSelectDay}
               onChangeMonth={onChangeMonth}
             />
-            <section className="rounded-2xl border border-[var(--line)] bg-[var(--card)] p-5 shadow-[var(--shadow)] space-y-3">
+            <section className="tempo-panel rounded-2xl border border-[var(--line)] bg-[var(--card)] p-5 shadow-[var(--shadow)] space-y-3">
               <div>
                 <p className="font-mono-num text-[11px] font-semibold tracking-[0.06em] text-[var(--sub)]">
                   Guardrails

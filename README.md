@@ -1,5 +1,7 @@
 # Tempo · Make 2027 yours
 
+[Open Tempo](https://tempo-coral-eta.vercel.app/) · Free browser-local planner
+
 A full-year personal planner for New Year resolutions, everyday habits, focused work and sustainable movement. A new year is not a streak contest: start small, plan realistically and return whenever life interrupts.
 
 ![Tempo 2027 calendar, fresh generic profile](docs/tempo-2027-preview.png)
@@ -27,7 +29,7 @@ bun run preview
 
 For repeatable browser checks: `bun x playwright install chromium`, then `bun run test:e2e` after the build.
 
-For the Express-backed development server, use `bun run dev`. Deploy the Vite `dist/` output on a static HTTPS host (e.g. Vercel with Vite preset or Cloudflare Pages, build command `bun run build`, output `dist`); the calendar and local journal do not require server-side storage. Express API endpoints offer optional library and backup-metadata support. The supplied Android project is a separate native prototype, not a verified release.
+For the Express-backed development server, use `bun run dev`. Deploy the Vite `dist/` output on a static HTTPS host (e.g. Vercel with Vite preset or Cloudflare Pages, build command `bun run build`, output `dist`); the calendar and local journal do not require server-side storage. Optional Express API endpoints support library and backup-metadata operations only when `VITE_ENABLE_SERVER_API=true`; the static deployment uses local operations. The supplied Android project is a separate native prototype, not a verified release.
 
 ## Privacy and storage
 
@@ -38,5 +40,7 @@ Google/Firebase integration is an opt-in preview: configure the Firebase project
 The exercise tools are for general wellness and logging, not medical diagnosis or individualized treatment. Start with a comfortable routine and seek appropriate guidance if you have symptoms, restrictions or uncertainty.
 
 ## New Year launch
+
+[Download the share artwork](public/tempo-social.png) (1200 × 630). All calendar dates are real; no personal data is included.
 
 Open the 2027 calendar, choose an achievable resolution, and begin with one small daily habit. No sign-in is required for the local web experience.

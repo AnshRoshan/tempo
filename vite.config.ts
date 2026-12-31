@@ -18,8 +18,8 @@ export default defineConfig(() => {
           name: 'Tempo — 2027 Life Planner',
           short_name: 'Tempo',
           description: 'A full-year calendar, New Year resolutions, daily habits, focus and fitness journal.',
-          theme_color: '#182f4d',
-          background_color: '#f6f6f2',
+          theme_color: '#2853b8',
+          background_color: '#f2f5fa',
           display: 'standalone',
           orientation: 'any',
           start_url: '/',
@@ -65,36 +65,7 @@ export default defineConfig(() => {
           maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
           globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2}'],
           navigateFallback: '/index.html',
-          runtimeCaching: [
-            {
-              urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
-              handler: 'CacheFirst',
-              options: {
-                cacheName: 'google-fonts-cache',
-                expiration: {
-                  maxEntries: 10,
-                  maxAgeSeconds: 60 * 60 * 24 * 365,
-                },
-                cacheableResponse: {
-                  statuses: [0, 200],
-                },
-              },
-            },
-            {
-              urlPattern: /^https:\/\/fonts\.gstatic\.com\/.*/i,
-              handler: 'CacheFirst',
-              options: {
-                cacheName: 'gstatic-fonts-cache',
-                expiration: {
-                  maxEntries: 10,
-                  maxAgeSeconds: 60 * 60 * 24 * 365,
-                },
-                cacheableResponse: {
-                  statuses: [0, 200],
-                },
-              },
-            },
-          ],
+
         },
         devOptions: {
           enabled: false,

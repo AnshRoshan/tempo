@@ -34,7 +34,7 @@ export const PinLockScreen: React.FC<PinLockScreenProps> = ({
   };
 
   return (
-    <div className="min-h-screen bg-[var(--bg)] text-[var(--ink)] flex items-center justify-center p-5">
+    <div className="min-h-dvh bg-[var(--bg)] text-[var(--ink)] flex items-center justify-center p-5">
       <form
         onSubmit={submit}
         className="w-full max-w-[340px] rounded-2xl border border-[var(--line)] bg-[var(--card)] p-6 shadow-[var(--shadow)] text-center space-y-4"

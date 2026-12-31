@@ -1,7 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="112" fill="#182f4d"/>
-  <rect x="64" y="64" width="384" height="384" rx="80" fill="#cbe77a"/>
-  <g transform="translate(88 104) scale(11.4)" fill="#182f4d">
+  <rect width="512" height="512" rx="112" fill="#2853b8"/>
+  <g transform="translate(90 112) scale(11.2)" fill="#ffffff">
     <path d="M2 20 12 5h6L8 20z M11 20l8-12h6l-8 12z M19 20l5-7h4l-5 7z"/>
   </g>
 </svg>

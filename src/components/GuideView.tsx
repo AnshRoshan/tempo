@@ -41,6 +41,11 @@ export const GuideView: React.FC<{ profile: TrainingProfile }> = ({ profile }) =
   }, [debouncedQuery, category]);
 
   useEffect(() => {
+    if (import.meta.env.VITE_ENABLE_SERVER_API !== 'true') {
+      setResult(queryLibraryItems({ q: debouncedQuery, category, page, limit:6 }));
+      setLoading(false);
+      return;
+    }
     const controller = new AbortController();
     const timeoutId = window.setTimeout(() => controller.abort(), 5000);
     setLoading(true);
@@ -83,8 +88,8 @@ export const GuideView: React.FC<{ profile: TrainingProfile }> = ({ profile }) =
   };
 
   return (
-    <div className="space-y-6">
-      <div>
+    <div className="space-y-5">
+      <div className="tempo-view-intro">
         <p className="font-mono-num text-[11px] font-semibold tracking-[0.06em] text-[var(--sub)]">
           Library · Searchable & offline-ready
         </p>
@@ -97,7 +102,7 @@ export const GuideView: React.FC<{ profile: TrainingProfile }> = ({ profile }) =
       </div>
 
       {/* Search & Segmented Category Bar */}
-      <section className="rounded-2xl border border-[var(--line)] bg-[var(--card)] p-4 sm:p-5 space-y-4">
+      <section className="tempo-panel rounded-2xl border border-[var(--line)] bg-[var(--card)] p-4 sm:p-5 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center gap-3">
           <label className="relative flex-1 min-w-0">
             <Search className="w-4 h-4 text-[var(--sub)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -163,21 +168,15 @@ export const GuideView: React.FC<{ profile: TrainingProfile }> = ({ profile }) =
             onAction={clearFilters}
           />
         ) : (
-          <div className="divide-y divide-[var(--line)]">
+          <div className="tempo-guide-grid">
             {result.items.map((item) => (
-              <details key={item.id} className="py-3.5 group">
+              <details key={item.id} data-category={item.category} className="tempo-guide-card group">
                 <summary className="cursor-pointer list-none flex items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <h2 className="text-[15px] font-semibold text-[var(--ink)] group-hover:text-[var(--blue)] transition-colors">
-                      {item.title}
-                    </h2>
-                    <p className="text-[12.5px] text-[var(--sub)] mt-0.5 tabular-nums">
-                      {CATEGORY_LABEL[item.category]} · {item.duration}
-                    </p>
+                    <div className="flex flex-wrap items-center gap-2 mb-2"><span className="tempo-guide-category">{CATEGORY_LABEL[item.category]}</span><span className="text-[12px] text-[var(--sub)]">{item.duration}</span></div>
+                    <h2 className="text-[15px] font-bold text-[var(--ink)] group-hover:text-[var(--blue)] transition-colors">{item.title}</h2>
                   </div>
-                  <span className="text-[12px] font-medium text-[var(--sub)] shrink-0 mt-0.5 group-open:text-[var(--blue)]">
-                    Guide
-                  </span>
+                  <ChevronRight className="w-5 h-5 shrink-0 text-[var(--sub)] group-open:rotate-90 group-open:text-[var(--blue)] transition-transform" aria-hidden="true"/>
                 </summary>
                 <div className="mt-3 space-y-2 text-[13.5px] text-[var(--sub)] leading-relaxed">
                   <p>{item.summary}</p>
@@ -222,7 +221,7 @@ export const GuideView: React.FC<{ profile: TrainingProfile }> = ({ profile }) =
 
       {/* Secondary editorial references */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <section className="rounded-2xl border border-[var(--line)] bg-[var(--card)] p-5 space-y-3">
+        <section className="tempo-panel rounded-2xl border border-[var(--line)] bg-[var(--card)] p-5 space-y-3">
           <div>
             <p className="font-mono-num text-[11px] font-semibold tracking-[0.06em] text-[var(--sub)]">
               Fuel & personal notes
@@ -259,7 +258,7 @@ export const GuideView: React.FC<{ profile: TrainingProfile }> = ({ profile }) =
           )}
         </section>
 
-        <section className="rounded-2xl border border-[var(--line)] bg-[var(--card)] p-5 space-y-3">
+        <section className="tempo-panel rounded-2xl border border-[var(--line)] bg-[var(--card)] p-5 space-y-3">
           <div>
             <p className="font-mono-num text-[11px] font-semibold tracking-[0.06em] text-[var(--sub)]">
               Trusted public references
